@@ -161,6 +161,19 @@ def test_sentence_header_is_not_a_company_name() -> None:
 
 
 @pytest.mark.parametrize(
+    ("line", "pay"),
+    [
+        ("Contract, 4-5 months | $3,000-4,000/month", Pay(3000, 4000, "USD", "month")),
+        ("Rate: EUR 400-500 per day", Pay(400, 500, "EUR", "day")),
+        ("$150k-200k", Pay(150000, 200000, "USD", "year")),
+        ("$60-80/hr", Pay(60, 80, "USD", "hour")),
+    ],
+)
+def test_pay_period_follows_the_amount(line: str, pay: Pay) -> None:
+    assert extract_rules(Kind.HIRING, f"Acme | Engineer | {line}\n\nWe are hiring.")["pay"] == pay
+
+
+@pytest.mark.parametrize(
     ("header", "company"),
     [
         ("Location: REMOTE (anywhere) | 50% rev share", None),

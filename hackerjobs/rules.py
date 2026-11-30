@@ -9,6 +9,7 @@ from hackerjobs.models import (
     Industry,
     Kind,
     Pay,
+    PayPeriod,
     Remote,
     RoleCategory,
     Seniority,
@@ -95,6 +96,13 @@ _PAY = re.compile(
 )
 _PAY_LINE = re.compile(r"salary|compensation|\bcomp\b|\bpay\b|\brate\b|base", re.I)
 _HOURLY = re.compile(r"/\s?(?:hr|hour)\b|per hour|hourly|an hour", re.I)
+# A period written right after the amount ("$3,000-4,000/month") wins over the rest of the line.
+_PERIOD_AFTER: dict[PayPeriod, re.Pattern[str]] = {
+    "hour": re.compile(r"^\s*(?:/\s?(?:hr|hour)\b|per hour|an hour|hourly)", re.I),
+    "day": re.compile(r"^\s*(?:/\s?day\b|per day|a day|daily)", re.I),
+    "month": re.compile(r"^\s*(?:/\s?(?:mo|month)\b|per month|a month|monthly)", re.I),
+    "year": re.compile(r"^\s*(?:/\s?(?:yr|year)\b|per year|a year|annual|yearly)", re.I),
+}
 _CURRENCY_SYMBOLS = {"$": "USD", "€": "EUR", "£": "GBP"}
 _NO_VISA = re.compile(
     r"no (?:new )?visa|not (?:able to |currently )?(?:offer(?:ing)? )?sponsor"
@@ -457,6 +465,13 @@ def _amount(number: str, thousands: str | None) -> float:
     return value * 1000 if thousands else value
 
 
+def _pay_period(line: str, end: int) -> PayPeriod:
+    """The period written right after a pay range, else hourly if the line says so, else yearly."""
+    after = line[end:]
+    period = next((name for name, pattern in _PERIOD_AFTER.items() if pattern.match(after)), None)
+    return period or ("hour" if _HOURLY.search(line) else "year")
+
+
 def _pay(lines: list[str]) -> Pay | None:
     for line in lines:
         for match in _PAY.finditer(line):
@@ -469,12 +484,10 @@ def _pay(lines: list[str]) -> Pay | None:
             )
             if match["highk"] and not match["lowk"] and low < 1000:
                 low *= 1000
-            hourly = bool(_HOURLY.search(line))
-            if low > high or (not hourly and high < 1000):
+            period = _pay_period(line, match.end())
+            if low > high or (period == "year" and high < 1000):
                 continue
-            return Pay(
-                low, high, _CURRENCY_SYMBOLS.get(symbol, symbol), "hour" if hourly else "year"
-            )
+            return Pay(low, high, _CURRENCY_SYMBOLS.get(symbol, symbol), period)
     return None
 
 
