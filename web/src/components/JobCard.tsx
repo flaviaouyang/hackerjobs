@@ -112,7 +112,7 @@ export function JobCard({ post, currency, rates, onHistory }: Props) {
       <Details items={facts} class="facts" />
       {fields.application_instructions && (
         <p class="how">
-          <strong>How to apply:</strong> {fields.application_instructions}
+          <strong>For applicants:</strong> {fields.application_instructions}
         </p>
       )}
       <div class="actions">
