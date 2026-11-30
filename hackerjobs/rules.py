@@ -72,6 +72,8 @@ _EXPERIENCE = re.compile(
 
 MAX_NAME_WORDS = 5
 _HEADER_SEPARATOR = re.compile(r"\s+[|\u2014\u2013]\s+|\s*\|\s*")
+_LABELLED = re.compile(r"^(?P<label>[^:]{1,40}):\s*(?P<value>.*)$")
+_COMPANY_LABELS = frozenset({"company", "company name", "employer", "organization"})
 _ROLE_WORDS = re.compile(
     r"\b(engineer|developer|manager|designer|scientist|lead|architect|intern)s?\b", re.I
 )
@@ -513,6 +515,21 @@ def _seeker_fields(text: str) -> dict[str, Any]:
     return fields
 
 
+def _header_company(segment: str) -> str | None:
+    """The company name in a header's first segment, without links or parentheticals.
+
+    A labelled segment ("Location: REMOTE") names the company only under a company label; a
+    trailing colon left after removing a link ("Acme: https://acme.io") is dropped.
+    """
+    name = URL.sub("", segment).split(" (")[0].strip()
+    if not (labelled := _LABELLED.match(name)):
+        return name or None
+    label, value = labelled["label"].strip(), labelled["value"].strip()
+    if not value:
+        return label or None
+    return value if label.casefold() in _COMPANY_LABELS else None
+
+
 def _hiring_fields(text: str) -> dict[str, Any]:
     lines = [
         line for line in text.splitlines() if line.strip() and not line.lower().startswith("edit")
@@ -520,10 +537,15 @@ def _hiring_fields(text: str) -> dict[str, Any]:
     header = lines[0] if lines else ""
     segments = [segment.strip() for segment in _HEADER_SEPARATOR.split(header) if segment.strip()]
     fields: dict[str, Any] = {}
-    name = URL.sub("", segments[0]).split(" (")[0].strip() if segments else ""
+    name = _header_company(segments[0]) if segments else None
     # A first segment longer than a name is a sentence ("Backed by Sequoia, Peregrine is..."),
     # so the model's reading of the company is used instead.
-    if len(segments) > 1 and not _ROLE_WORDS.search(name) and len(name.split()) <= MAX_NAME_WORDS:
+    if (
+        name
+        and len(segments) > 1
+        and not _ROLE_WORDS.search(name)
+        and len(name.split()) <= MAX_NAME_WORDS
+    ):
         fields["company"] = name
     websites = (
         match.group() for match in _DOMAIN.finditer(header) if not _JOB_BOARDS.search(match.group())
