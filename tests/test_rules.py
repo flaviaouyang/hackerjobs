@@ -161,6 +161,18 @@ def test_sentence_header_is_not_a_company_name() -> None:
 
 
 @pytest.mark.parametrize(
+    ("header", "company"),
+    [
+        ("Location: REMOTE (anywhere) | 50% rev share", None),
+        ("Don't Use This Code: https://dutc.io | Training & Consulting", "Don't Use This Code"),
+        ("Company: Acme | Remote", "Acme"),
+    ],
+)
+def test_labelled_header_segment(header: str, company: str | None) -> None:
+    assert extract_rules(Kind.HIRING, f"{header}\n\nWe are hiring.").get("company") == company
+
+
+@pytest.mark.parametrize(
     ("title", "category"),
     [
         ("Senior Backend Engineer", "Engineering"),
