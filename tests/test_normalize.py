@@ -150,6 +150,17 @@ def test_candidate_interests_are_tidied_phrases() -> None:
     )
 
 
+def test_company_found_only_in_an_email_is_no_name() -> None:
+    text = "Location: REMOTE | 50% rev share\n\nemail: bkalyan at proton dot me"
+    assert normalize(text, make_posting("bkalyan")).company is None
+    assert (
+        normalize(
+            "Otherling | Engineer\n\notherling@otherling.com", make_posting("Otherling")
+        ).company
+        == "Otherling"
+    )
+
+
 def test_generic_company_names_are_no_name() -> None:
     posting = dataclasses.replace(make_posting("Confidential"))
     assert normalize("Confidential | Senior Engineer | Khobar", posting).company is None

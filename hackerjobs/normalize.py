@@ -130,9 +130,12 @@ def _text(value: str | None, post: _Post) -> str | None:
 
 
 def _company(value: str | None, post: _Post) -> str | None:
-    """A copied company name; generic stand-ins such as "Confidential" or "Stealth" are no name."""
+    """A copied company name; generic stand-ins such as "Confidential" or "Stealth" are no name,
+    nor is one found only inside an email address (the "bkalyan" of bkalyan at proton dot me)."""
     name = _text(value, post)
-    return name if name and name_key(name) else None
+    if not name or not name_key(name):
+        return None
+    return name if _compact(name) in _compact(EMAIL.sub(" ", deobfuscate(post.text))) else None
 
 
 def _texts(values: tuple[str, ...], post: _Post) -> tuple[str, ...]:
