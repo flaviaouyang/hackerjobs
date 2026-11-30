@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { arrangement, dayLabel, hnItem, hnUser, repostMonth, withScheme } from '../lib/format';
 import type { Rates, SeekingPost } from '../lib/types';
-import { Details, type Detail, Ext, FullPost, HistoryBadge, MailLink, Out, PayBlock, Tech } from './shared';
+import { Details, type Detail, Ext, FullPost, HistoryBadge, MailLink, Out, PayBlock, ReportLink, Tech } from './shared';
 
 interface Props {
   post: SeekingPost;
@@ -79,6 +79,7 @@ export function CandidateCard({ post, currency, rates, onHistory }: Props) {
         <Out href={hnItem(post.id)} count="hn-post">
           Original post on HN <Ext />
         </Out>
+        <ReportLink id={post.id} name={`candidate ${post.author}`} />
         <button class="button quiet expand" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide full post' : 'Show full post'}
         </button>

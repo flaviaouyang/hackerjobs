@@ -168,6 +168,9 @@ button.flag:hover { text-decoration-color: currentColor; }
 a:hover .arrow { transform: rotate(-12deg); }
 @media (prefers-reduced-motion: reduce) { .arrow { transition: none; } }
 .actions .expand { margin-left: auto; }
+.actions .report { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); color: var(--soft); text-decoration: none; }
+.actions .report:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.actions .report + .expand { margin-left: 0; }
 .details { display: flex; flex-direction: column; gap: var(--space-4); }
 .details dl { margin: 0; display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: var(--space-2) var(--space-5); font-size: 15px; }
 .details dt { padding-top: 3px; }
@@ -237,7 +240,7 @@ footer.site .wrap { max-width: 46rem; padding-block: var(--space-7) 3.5rem; disp
   .pay { text-align: left; align-items: flex-start; }
   .facts, .details dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .facts dd, .details dd { margin-bottom: var(--space-2); }
-  .actions .expand { margin-left: 0; }
+  .actions .expand, .actions .report { margin-left: 0; }
   .brief li { grid-template-columns: minmax(0, 1fr); }
   dialog.drawer { margin: 0 0 0 auto; height: 100vh; max-height: 100vh; max-width: min(24rem, 92vw); }
   dialog.drawer .dialog-body { max-height: none; }
