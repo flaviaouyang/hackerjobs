@@ -1,10 +1,18 @@
 import { describe, expect, test } from 'bun:test';
-import { agoLabel, applyLink, dayLabel, monthLabel, someOf, unscramble, withScheme } from './format';
+import { agoLabel, applyLink, dayLabel, monthLabel, reportUrl, someOf, unscramble, withScheme } from './format';
 import type { HiringFields } from './types';
 
 const fields = (overrides: Partial<HiringFields>) => ({ roles: [], contact: null, company_website: null, ...overrides }) as HiringFields;
 
 describe('format', () => {
+  test('fills in the report form', () => {
+    const url = new URL(reportUrl(42, 'Acme & Co'));
+    expect(url.pathname).toBe('/flaviaouyang/hackerjobs/issues/new');
+    expect(url.searchParams.get('template')).toBe('wrong-details.yml');
+    expect(url.searchParams.get('title')).toBe('Wrong details: Acme & Co');
+    expect(url.searchParams.get('link')).toBe('https://news.ycombinator.com/item?id=42');
+  });
+
   test('labels months and days', () => {
     expect(monthLabel('2026-10')).toBe('October 2026');
     expect(monthLabel('2026-10', 'short')).toBe('Oct');

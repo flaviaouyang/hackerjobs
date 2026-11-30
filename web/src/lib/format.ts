@@ -67,6 +67,14 @@ export function repostMonth(post: Post): string | null {
   return original ? monthLabel(original.month, 'short') : null;
 }
 
+export const REPO = 'https://github.com/flaviaouyang/hackerjobs';
+
+/** The "Wrong details" issue form, filled in with the post's HN link and a title naming the card. */
+export function reportUrl(id: number, name: string): string {
+  const query = new URLSearchParams({ template: 'wrong-details.yml', title: `Wrong details: ${name}`, link: hnItem(id) });
+  return `${REPO}/issues/new?${query}`;
+}
+
 export function hnItem(id: number): string {
   return `https://news.ycombinator.com/item?id=${id}`;
 }

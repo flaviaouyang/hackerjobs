@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { applyLink, arrangement, dayLabel, hnItem, hnUser, repostMonth, withScheme } from '../lib/format';
 import { displayPay, formatRange } from '../lib/money';
 import type { HiringPost, Money, Rates } from '../lib/types';
-import { Details, type Detail, Ext, FullPost, HistoryBadge, LinkTo, MailLink, Out, PayBlock, Tech } from './shared';
+import { Details, type Detail, Ext, FullPost, HistoryBadge, LinkTo, MailLink, Out, PayBlock, ReportLink, Tech } from './shared';
 
 interface Props {
   post: HiringPost;
@@ -127,6 +127,7 @@ export function JobCard({ post, currency, rates, onHistory }: Props) {
         <span>
           by <Out href={hnUser(post.author)}>{post.author}</Out>
         </span>
+        <ReportLink id={post.id} name={fields.company ?? `post by ${post.author}`} />
         <button class="button quiet expand" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide full post' : 'Show full post'}
         </button>
