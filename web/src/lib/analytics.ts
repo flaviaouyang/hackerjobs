@@ -10,7 +10,7 @@ declare global {
 }
 
 /** Kinds of link clicks that are counted: totals only, nothing about the post or company. */
-export type CountedClick = 'apply' | 'email-candidate' | 'hn-post';
+export type CountedClick = 'apply' | 'email-candidate' | 'hn-post' | 'share' | 'star';
 
 /** Count a click as a GoatCounter event; does nothing when analytics is off. */
 export function countClick(name: CountedClick): void {
