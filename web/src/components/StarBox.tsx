@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { countClick } from '../lib/analytics';
 import { type Platform, shareLinks } from '../lib/share';
+import { HOME } from '../lib/site';
 import { CloseIcon, GitHubIcon, Out, REPO } from './shared';
 
 const KEY = 'starbox';
 const DELAY_MS = 1500;
-const SITE = `${import.meta.env.SITE}${import.meta.env.BASE_URL.replace(/\/?$/, '/')}`;
-const LINKS = shareLinks(SITE, 'Jobs and candidates from the Hacker News hiring threads, searchable and filterable');
+const LINKS = shareLinks(HOME, 'Jobs and candidates from the Hacker News hiring threads, searchable and filterable');
 
 // Brand marks from Simple Icons (CC0), drawn in the text colour so they follow the theme.
 const PLATFORMS: [Platform, string, string][] = [
@@ -54,7 +54,7 @@ export function StarBox() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(SITE);
+      await navigator.clipboard.writeText(HOME);
       setCopied(true);
       countClick('share');
     } catch {

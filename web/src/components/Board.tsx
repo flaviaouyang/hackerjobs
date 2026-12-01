@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { applyFilters, DEFAULT_FILTERS, isBrief, type Filters as FilterState, parseFilters, serializeFilters } from '../lib/filters';
 import { monthLabel } from '../lib/format';
-import { pageWindow } from '../lib/pages';
+import { PAGE_SIZE, pageWindow } from '../lib/pages';
+import { BASE } from '../lib/site';
+import type { Preview } from '../lib/preview';
 import { buildIndex, searchIds } from '../lib/search';
 import type { HiringPost, Index, Kind, Post, SeekingPost } from '../lib/types';
 import { BriefList } from './BriefList';
@@ -14,8 +16,6 @@ import { CloseIcon, GitHubIcon, Out, REPO } from './shared';
 import { StarBox } from './StarBox';
 import { ThemeSwitch } from './ThemeSwitch';
 
-const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const PAGE_SIZE = 20;
 const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CHF', 'INR', 'JPY', 'SGD'];
 const LABELS: Record<Kind, string> = { hiring: 'Hiring', seeking: 'Seeking' };
 
@@ -75,9 +75,15 @@ function useScrollingDown(header: { current: HTMLElement | null }): boolean {
   return down;
 }
 
-/** The whole board for one thread kind: header controls, search, filters and results. */
-export function Board({ kind }: { kind: Kind }) {
-  const [index, setIndex] = useState<Index | null>(null);
+/**
+ * The whole board for one thread kind: header controls, search, filters and results.
+ *
+ * A build-time preview (the latest month's first page) is shown until the month's posts load, so
+ * the page's HTML already holds jobs for crawlers and a fast first paint. It is shown only while the
+ * filters are the defaults it was made with.
+ */
+export function Board({ kind, preview }: { kind: Kind; preview?: Preview }) {
+  const [index, setIndex] = useState<Index | null>(preview?.index ?? null);
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [ready, setReady] = useState(false);
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -124,12 +130,17 @@ export function Board({ kind }: { kind: Kind }) {
   const update = useCallback((changes: Partial<FilterState>) => {
     setFilters((current) => ({ ...current, page: 1, ...changes }));
   }, []);
-  const pageCount = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
+  const previewing =
+    !posts && !error && preview?.month === month && serializeFilters({ ...filters, month: null }) === '';
+  const total = previewing ? preview.total : results.length;
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(filters.page, pageCount);
-  const shown = results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const shown = previewing ? preview.posts : results.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const detailed = shown.filter((post) => !isBrief(post));
   const briefShown = shown.filter(isBrief);
-  const briefTotal = useMemo(() => results.filter(isBrief).length, [results]);
+  const resultsBrief = useMemo(() => results.filter(isBrief).length, [results]);
+  const briefTotal = previewing ? preview.brief : resultsBrief;
+  const listed = posts !== null || previewing;
   const turnPage = (next: number) => {
     update({ page: next });
     resultsTop.current?.scrollIntoView({ block: 'start' });
@@ -195,10 +206,10 @@ export function Board({ kind }: { kind: Kind }) {
 
         <div class="layout">
           <aside class="sidebar" aria-label="Filters">{filterPanel}</aside>
-          <section class="results" aria-label="Results" aria-busy={!posts && !error} ref={resultsTop}>
+          <section class="results" aria-label="Results" aria-busy={!listed && !error} ref={resultsTop}>
             <div class="summary">
               <h1>
-                {posts ? results.length.toLocaleString('en-US') : '…'} {hiring ? 'jobs' : 'candidates'}
+                {listed ? total.toLocaleString('en-US') : '…'} {hiring ? 'jobs' : 'candidates'}
               </h1>
               {month && <span class="label">{monthLabel(month)}</span>}
               <p class="notice">
@@ -220,7 +231,7 @@ export function Board({ kind }: { kind: Kind }) {
               )}
             </div>
             {error && <p class="status" role="alert">{error}</p>}
-            {!error && !posts && <p class="status">Loading…</p>}
+            {!error && !listed && <p class="status">Loading…</p>}
             {posts && !results.length && <p class="status">No posts match these filters.</p>}
             {index &&
               detailed.map((post) =>
