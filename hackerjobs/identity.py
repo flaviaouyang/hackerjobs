@@ -16,6 +16,14 @@ GENERIC_NAMES = frozenset({
     "anonymous", "confidential", "hiring", "mycompany", "stealth", "stealthmode",
     "stealthmodestartup", "stealthstartup", "startup", "undisclosed",
 })  # fmt: skip
+# Descriptions standing in for a name: "Stealth PropTech Startup", "Confidential Series B fintech",
+# "Robotics startup", "US enterprise software company" (a capitalized "Company" can be a name), and
+# sentences such as "We are an early stage B2B SaaS company...".
+_PLACEHOLDER = re.compile(
+    r"\b(?:anonymous|confidential|stealth|undisclosed)\b|\bstartups?\W*$|(?-i:\bcompany\b)"
+    r"|^\W*(?:we|i)(?:\s+(?:are|am)|['\u2019](?:re|m))\b",
+    re.I,
+)
 _LEGAL_SUFFIX = re.compile(
     r"\b(?:inc|llc|ltd|limited|gmbh|corp|corporation|co|plc|sa|sas|sarl|bv|nv|ag|ab|oy|pty|srl|spa)\b\.?$",
     re.I,
@@ -117,7 +125,7 @@ def name_key(company: str | None) -> str | None:
 
     Returns:
         Lowercased letters and digits without formatting, parentheticals or legal suffixes, or
-        None for generic names
+        None for generic names and descriptions such as "Stealth AI Startup"
 
     Example:
         >>> name_key("*AREO GmbH (YC W23)")
@@ -127,7 +135,7 @@ def name_key(company: str | None) -> str | None:
         >>> name_key("Stealth") is None
         True
     """
-    if not company:
+    if not company or _PLACEHOLDER.search(company):
         return None
     cleaned = _PARENTHETICAL.sub(" ", company).strip(" *-.,|")
     cleaned = _LEGAL_SUFFIX.sub("", _DOMAIN_SUFFIX.sub("", cleaned))

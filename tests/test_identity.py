@@ -1,3 +1,5 @@
+import pytest
+
 from hackerjobs.identity import HistoryEntry, PostSummary, domain, identify, name_key, near_matches
 
 
@@ -24,6 +26,30 @@ def test_domain_and_name_keys() -> None:
     assert name_key("*AREO GmbH (YC W23)") == "areo"
     assert name_key("AllSpice.io") == name_key("AllSpice") == "allspice"
     assert name_key("Stealth Startup") is None
+
+
+@pytest.mark.parametrize(
+    "company",
+    [
+        "Stealth Health-Tech Startup",
+        "*Confidential Healthcare AI Startup",
+        "Confidential Series B fintech",
+        "Early-stage Startup",
+        "Robotics startup",
+        "US enterprise software company",
+        "We are an early stage B2B SaaS company in the IT security and resilience space",
+        "We\u2019re hiring at Langfuse",
+    ],
+)
+def test_descriptions_are_no_name(company: str) -> None:
+    assert name_key(company) is None
+
+
+@pytest.mark.parametrize(
+    "company", ["The Tiny Pharma Company", "We The Flywheel", "Startupy", "Iris Labs"]
+)
+def test_names_resembling_descriptions_are_kept(company: str) -> None:
+    assert name_key(company)
 
 
 def test_posts_join_through_shared_name_or_domain() -> None:
