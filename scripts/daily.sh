@@ -12,6 +12,11 @@ cd "$repo_root"
 caffeinate -i -w $$ &
 
 echo "== $(date -u +%Y-%m-%dT%H:%M:%SZ) daily update"
+# launchd doesn't load the shell profile, so the Anthropic key comes from the login Keychain.
+# Without it, Haiku is skipped and the local models parse instead.
+if key="$(security find-generic-password -s hackerjobs-anthropic -w 2>/dev/null)"; then
+  export ANTHROPIC_API_KEY="$key"
+fi
 lms server start
 # Free the model's memory afterwards, whether or not the sync succeeds.
 trap 'lms unload --all >/dev/null 2>&1 || true' EXIT

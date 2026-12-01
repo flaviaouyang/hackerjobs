@@ -14,10 +14,13 @@ concurrency = 4
 
 [parse]
 # Every post is parsed by each of these models; results are stored per model. A post that a
-# model listed earlier in publish.models has already parsed is skipped.
-# Inkling parses only what GLM fails on (GLM sometimes loops until the output limit), since a post
-# a model earlier in publish.models has parsed is skipped.
-models = ["lmstudio:zai-org/glm-4.7-flash", "lmstudio:thinkingmachines/inkling-2-mini"]
+# model listed earlier in publish.models has already parsed is skipped, so the local models only
+# parse what Haiku couldn't (no API key, API down), and Inkling only what GLM fails on too.
+models = [
+    "anthropic:claude-haiku-5-5",
+    "lmstudio:zai-org/glm-4.7-flash",
+    "lmstudio:thinkingmachines/inkling-2-mini",
+]
 
 # Uncomment to have one model review another's extractions. Corrections are published.
 # [review]
