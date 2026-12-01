@@ -1,0 +1,23 @@
+---
+import { BASE } from '../lib/site';
+
+interface Props {
+  /** The board tab to mark as current, if any. */
+  current?: 'hiring' | 'seeking';
+}
+
+const { current } = Astro.props;
+const tabs = [
+  ['hiring', 'Hiring'],
+  ['seeking', 'Seeking'],
+] as const;
+---
+
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href={`${BASE}hiring/`}>hacker<span>jobs</span></a>
+    <nav class="tabs" aria-label="Board">
+      {tabs.map(([kind, label]) => <a href={`${BASE}${kind}/`} aria-current={kind === current ? 'page' : undefined}>{label}</a>)}
+    </nav>
+  </div>
+</header>
