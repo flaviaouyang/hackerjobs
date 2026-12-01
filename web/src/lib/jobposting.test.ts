@@ -39,10 +39,11 @@ describe('jobPostingLd', () => {
     });
   });
 
-  test('skips posts that are not one job of a named company with a place', () => {
+  test('skips posts that are not one open job of a named company with a place', () => {
     expect(jobPostingLd(job(1, { company: null, roles: [role('Engineer')], remote: 'remote' }))).toBeNull();
     expect(jobPostingLd(job(2, { roles: [role('Engineer'), role('Designer')], remote: 'remote' }))).toBeNull();
     expect(jobPostingLd(job(3, { roles: [role('Engineer')], remote: 'onsite' }))).toBeNull();
+    expect(jobPostingLd(job(4, { roles: [role('Engineer')], remote: 'remote', applications_closed: true }))).toBeNull();
   });
 });
 
