@@ -1,0 +1,54 @@
+---
+import { JobCard } from '../../components/JobCard';
+import SiteHeader from '../../components/SiteHeader.astro';
+import Base from '../../layouts/Base.astro';
+import { loadHiringMonths, loadIndex } from '../../lib/data';
+import { monthLabel } from '../../lib/format';
+import { jobHeading, jobPostingLd, jobTitle } from '../../lib/jobposting';
+import { BASE } from '../../lib/site';
+import type { HiringPost, Rates } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const index = await loadIndex();
+  if (!index) return [];
+  const months = await loadHiringMonths(index);
+  return months.flatMap(({ month, posts }) =>
+    posts.map((post) => ({ params: { id: String(post.id) }, props: { post, month, rates: index.rates } })),
+  );
+}
+
+interface Props {
+  post: HiringPost;
+  month: string;
+  rates: Rates;
+}
+
+const { post, month, rates } = Astro.props;
+const fields = post.fields;
+const title = jobTitle(post, month);
+const roles = fields.roles.map((role) => role.title).join(', ');
+const description = [
+  fields.company ? `${fields.company} is hiring` : 'Hiring',
+  roles && `: ${roles}`,
+  `. From Hacker News' Who is hiring thread for ${monthLabel(month)}.`,
+  fields.company_description && ` ${fields.company_description}`,
+]
+  .filter(Boolean)
+  .join('')
+  .slice(0, 300);
+const posting = jobPostingLd(post);
+---
+
+<Base title={`${title} · hackerjobs`} description={description} jsonLd={posting ? [posting] : []}>
+  <SiteHeader current="hiring" />
+  <main id="main" class="wrap job-page">
+    <p class="crumbs">
+      <a href={`${BASE}hiring/${month}/`}>Who is hiring, {monthLabel(month)}</a>
+    </p>
+    <h1>{jobHeading(post)}</h1>
+    <JobCard client:load post={post} currency="USD" rates={rates} standalone />
+    <p class="crumbs">
+      <a href={`${BASE}hiring/?month=${month}`}>Search and filter all {monthLabel(month)} jobs</a>
+    </p>
+  </main>
+</Base>

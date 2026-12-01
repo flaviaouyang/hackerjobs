@@ -1,4 +1,5 @@
 import { applyLink, arrangement, hnItem, hnUser, type Link, someOf } from '../lib/format';
+import { BASE } from '../lib/site';
 import type { Post } from '../lib/types';
 import { Ext, LinkTo, Out } from './shared';
 
@@ -15,7 +16,11 @@ function Row({ post }: { post: Post }) {
     <li>
       <div>
         <span class="who">
-          {hiring ? (fields.company ?? <span class="unnamed">Company not named</span>) : <Out href={hnUser(post.author)}>{post.author}</Out>}
+          {hiring ? (
+            <a class="name" href={`${BASE}jobs/${post.id}/`}>{fields.company ?? <span class="unnamed">Company not named</span>}</a>
+          ) : (
+            <Out href={hnUser(post.author)}>{post.author}</Out>
+          )}
         </span>
         {what && <span class="what"> · {what}</span>}
       </div>
