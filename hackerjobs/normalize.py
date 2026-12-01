@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
-from hackerjobs.identity import name_key
+from hackerjobs.identity import domain, name_key
 from hackerjobs.models import CompanyStage, Money, Pay, Posting, Role, SeekingPosting
 from hackerjobs.rules import (
     EMAIL,
@@ -130,12 +130,25 @@ def _text(value: str | None, post: _Post) -> str | None:
 
 
 def _company(value: str | None, post: _Post) -> str | None:
-    """A copied company name; generic stand-ins such as "Confidential" or "Stealth" are no name,
-    nor is one found only inside an email address (the "bkalyan" of bkalyan at proton dot me)."""
+    """A copied company name; generic stand-ins such as "Confidential" or "Stealth" are no name.
+
+    A name found only inside an email address counts when it is the address's company domain
+    ("Makeshift Software" from herbert@makeshift.software), not its user name (the "bkalyan" of
+    bkalyan at proton dot me).
+    """
     name = _text(value, post)
     if not name or not name_key(name):
         return None
-    return name if _compact(name) in _compact(EMAIL.sub(" ", deobfuscate(post.text))) else None
+    text = deobfuscate(post.text)
+    compact = _compact(name)
+    if compact in _compact(EMAIL.sub(" ", text)):
+        return name
+    hosts = (host for address in EMAIL.findall(text) if (host := domain(address)))
+    return (
+        name
+        if any(compact in (_compact(host), _compact(host.rsplit(".", 1)[0])) for host in hosts)
+        else None
+    )
 
 
 def _texts(values: tuple[str, ...], post: _Post) -> tuple[str, ...]:

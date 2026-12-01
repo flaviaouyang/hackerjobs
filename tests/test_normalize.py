@@ -1,5 +1,6 @@
 import dataclasses
 
+import pytest
 from conftest import make_posting
 
 from hackerjobs.models import EMPTY_POSTINGS, Kind, Money, Pay, Role
@@ -159,6 +160,19 @@ def test_company_found_only_in_an_email_is_no_name() -> None:
         ).company
         == "Otherling"
     )
+
+
+@pytest.mark.parametrize(
+    ("company", "email"),
+    [("Makeshift Software", "herbert@makeshift.software"), ("Acme", "jobs at acme dot io")],
+)
+def test_company_named_by_its_email_domain_is_kept(company: str, email: str) -> None:
+    text = f"Hey HN! We're building ThunderTruck.\n\nemail: {email}"
+    assert normalize(text, make_posting(company)).company == company
+
+
+def test_free_mail_domain_is_no_company_name() -> None:
+    assert normalize("Hey HN!\n\nemail: jo@gmail.com", make_posting("Gmail")).company is None
 
 
 def test_generic_company_names_are_no_name() -> None:
