@@ -24,8 +24,8 @@ function salary(pay: Pay | null): Record<string, unknown> | null {
 }
 
 /**
- * Schema.org JobPosting for a post with a named company and exactly one role, the only case that
- * is one job on one page as Google requires. Remote jobs give where applicants may live; others
+ * Schema.org JobPosting for an open post with a named company and exactly one role, the only case
+ * that is one job on one page as Google requires. Remote jobs give where applicants may live; others
  * need a location.
  *
  * @returns The structured data, or null when the post doesn't qualify
@@ -35,7 +35,9 @@ export function jobPostingLd(post: HiringPost): Record<string, unknown> | null {
   const [role, ...others] = fields.roles;
   const remote = fields.remote === 'remote';
   const locations = role?.locations.length ? role.locations : fields.locations;
-  if (!fields.company || !role || others.length || (!remote && !locations.length)) return null;
+  if (!fields.company || !role || others.length || fields.applications_closed || (!remote && !locations.length)) {
+    return null;
+  }
   const places = locations.map((name) => ({ '@type': 'AdministrativeArea', name }));
   const pay = salary(role.pay ?? fields.pay);
   return {
