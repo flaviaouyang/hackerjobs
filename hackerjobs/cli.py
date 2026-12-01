@@ -40,9 +40,16 @@ def _update_rates(args: argparse.Namespace, config: Config, conn: sqlite3.Connec
 
 
 def _parse(args: argparse.Namespace, config: Config, conn: sqlite3.Connection) -> None:
-    """Extract fields from unparsed posts with each model."""
+    """Extract fields from unparsed posts with each model.
+
+    A model whose provider can't be reached is skipped, so the models after it still parse.
+    """
     for model in args.model or config.parse.models:
-        failures = asyncio.run(extract.parse_posts(conn, config, model))
+        try:
+            failures = asyncio.run(extract.parse_posts(conn, config, model))
+        except RuntimeError as error:
+            logging.warning("parse %s: skipped: %s", model, error)
+            continue
         if failures:
             logging.warning("parse %s: %d posts failed; rerun to retry them", model, failures)
 
