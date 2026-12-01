@@ -7,7 +7,7 @@
 Search and filter every post by role, pay, location, remote work, technologies, company stage and
 industry, in one place, with a link back to each original post. 
 
-🔄: **Updated at noon, 5PM and 10PM ET on the 1st-4th of each month, then at 9AM ET on the 5th-10th and the 16th.**
+🔄: **Updated hourly from noon to 11PM ET on the 1st of each month, at noon, 5PM and 10PM ET on the 2nd-4th, then at 9AM ET on the 5th-10th and the 16th.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-1b4ef5.svg)](LICENSE)
 [![Deployment](https://github.com/flaviaouyang/hackerjobs/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/flaviaouyang/hackerjobs/actions/workflows/pages/pages-build-deployment)

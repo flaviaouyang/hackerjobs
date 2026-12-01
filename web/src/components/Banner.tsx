@@ -3,7 +3,8 @@ import { CloseIcon, Out, REPO } from './shared';
 
 // Base.astro hides a dismissed banner before the page paints; keep the key in step with it.
 const KEY = 'banner';
-const SCHEDULE = 'Updated at noon, 5 PM and 10 PM ET on the 1st-4th of each month, then at 9 AM ET on the 5th-10th and the 16th.';
+const SCHEDULE =
+  'Updated hourly from noon to 11 PM ET on the 1st of each month, at noon, 5 PM and 10 PM ET on the 2nd-4th, then at 9 AM ET on the 5th-10th and the 16th.';
 
 function dismiss() {
   document.documentElement.dataset.banner = 'dismissed';
