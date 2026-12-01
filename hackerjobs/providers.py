@@ -22,6 +22,7 @@ PROGRESS_EVERY = 25
 # Real extractions stay under ~1,100 tokens; the cap stops a model stuck repeating itself.
 MAX_OUTPUT_TOKENS = 2048
 ANTHROPIC_RETRIES = 5
+ROLE_REF = "#/$defs/Role"
 
 
 class ExtractionError(Exception):
@@ -61,6 +62,52 @@ def _plain_strings(node: Any) -> Any:
 @cache
 def _anthropic_schema(adapter: TypeAdapter) -> dict[str, Any]:
     return _plain_strings(_schema(adapter))
+
+
+def _for_lmstudio(node: Any) -> Any:
+    """Adjust a JSON schema for LM Studio's constrained decoding.
+
+    GLM-4.7-Flash leaves a list of role objects empty, so roles are asked as titles only. A list
+    of fixed options can hold each option once, so it gets that many items at most: without the
+    cap, a model can loop on "full-time", "contract", ... until the output limit.
+    """
+    if isinstance(node, list):
+        return [_for_lmstudio(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    node = {key: _for_lmstudio(value) for key, value in node.items()}
+    items = node.get("items")
+    if node.get("type") != "array" or not isinstance(items, dict):
+        return node
+    if items.get("$ref") == ROLE_REF:
+        return node | {"items": {"type": "string"}}
+    if "enum" in items:
+        return node | {"maxItems": len(items["enum"])}
+    return node
+
+
+@cache
+def _lmstudio_schema(adapter: TypeAdapter) -> dict[str, Any]:
+    return _for_lmstudio(_schema(adapter))
+
+
+@cache
+def _has_role_objects(adapter: TypeAdapter) -> bool:
+    return ROLE_REF in json.dumps(_schema(adapter))
+
+
+def _roles_from_titles(data: Any) -> Any:
+    """Turn role titles back into roles with no role-specific details."""
+    if not isinstance(data, dict) or not isinstance(roles := data.get("roles"), list):
+        return data
+    return data | {
+        "roles": [
+            {"title": role, "pay": None, "locations": [], "apply_url": None}
+            if isinstance(role, str)
+            else role
+            for role in roles
+        ]
+    }
 
 
 def _nullable_string_fields(node: Any) -> frozenset[str]:
@@ -116,11 +163,11 @@ class LMStudio:
     model: str
 
     async def complete[T](self, adapter: TypeAdapter[T], system: str, user: str) -> T:
-        """Run one completion with a json_schema response format.
+        """Run one completion with a json_schema response format adjusted for LM Studio.
 
         Raises:
             httpx.HTTPStatusError: If LM Studio returns an error
-            ExtractionError: If the output is truncated
+            ExtractionError: If the output is truncated or not JSON
             pydantic.ValidationError: If the output does not match the schema
         """
         response = await self.client.post(
@@ -131,7 +178,11 @@ class LMStudio:
                 "max_tokens": MAX_OUTPUT_TOKENS,
                 "response_format": {
                     "type": "json_schema",
-                    "json_schema": {"name": "result", "strict": True, "schema": _schema(adapter)},
+                    "json_schema": {
+                        "name": "result",
+                        "strict": True,
+                        "schema": _lmstudio_schema(adapter),
+                    },
                 },
                 "messages": [
                     {"role": "system", "content": system},
@@ -146,9 +197,14 @@ class LMStudio:
         message = choice["message"]
         # Models with a thinking chat template (Qwen, GLM) can have LM Studio file the whole
         # schema-constrained answer under reasoning_content and leave content empty.
-        return adapter.validate_json(
-            message.get("content") or message.get("reasoning_content") or ""
-        )
+        text = message.get("content") or message.get("reasoning_content") or ""
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as error:
+            raise ExtractionError(f"{self.model} returned invalid JSON: {error}") from error
+        if _has_role_objects(adapter):
+            data = _roles_from_titles(data)
+        return adapter.validate_python(data)
 
 
 @dataclass(frozen=True, slots=True)

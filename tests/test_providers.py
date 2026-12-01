@@ -7,7 +7,7 @@ import pytest
 from conftest import CONFIG, make_posting
 
 from hackerjobs import providers
-from hackerjobs.models import POSTING_ADAPTERS, Kind
+from hackerjobs.models import EMPTY_POSTINGS, POSTING_ADAPTERS, Kind
 
 ADAPTER = POSTING_ADAPTERS[Kind.HIRING]
 
@@ -42,6 +42,46 @@ def test_lmstudio_reads_answers_filed_as_reasoning(mock_http) -> None:
     answer = ADAPTER.dump_json(make_posting()).decode()
     mock_http(lmstudio_handler(answer, field="reasoning_content"))
     assert asyncio.run(complete_once()) == make_posting()
+
+
+def test_lmstudio_schema_asks_role_titles_and_caps_option_lists() -> None:
+    schema = providers._lmstudio_schema(ADAPTER)
+    properties = schema["properties"]
+    assert properties["roles"]["items"] == {"type": "string"}
+    options = properties["employment_types"]["items"]["enum"]
+    assert properties["employment_types"]["maxItems"] == len(options)
+    assert "maxItems" not in properties["technologies"]
+    assert providers._schema(ADAPTER)["properties"]["roles"]["items"] == {
+        "$ref": providers.ROLE_REF
+    }
+
+
+def test_lmstudio_turns_role_titles_into_roles(mock_http) -> None:
+    answer = json.loads(ADAPTER.dump_json(make_posting()).decode())
+    answer["roles"] = ["Engineer", "Designer"]
+    mock_http(lmstudio_handler(json.dumps(answer)))
+    roles = asyncio.run(complete_once()).roles
+    assert [role.title for role in roles] == ["Engineer", "Designer"]
+    assert all(role.pay is None and not role.locations for role in roles)
+
+
+def test_lmstudio_keeps_candidate_roles_as_titles(mock_http) -> None:
+    adapter = POSTING_ADAPTERS[Kind.SEEKING]
+    answer = json.loads(adapter.dump_json(EMPTY_POSTINGS[Kind.SEEKING]).decode())
+    answer |= {"post_type": "job_seeker", "roles": ["Engineer"]}
+    mock_http(lmstudio_handler(json.dumps(answer)))
+
+    async def complete() -> object:
+        async with providers.open_provider(CONFIG, "lmstudio:m") as provider:
+            return await provider.complete(adapter, "system", "user")
+
+    assert asyncio.run(complete()).roles == ("Engineer",)
+
+
+def test_lmstudio_rejects_invalid_json(mock_http) -> None:
+    mock_http(lmstudio_handler("not json"))
+    with pytest.raises(providers.ExtractionError, match="invalid JSON"):
+        asyncio.run(complete_once())
 
 
 def test_lmstudio_rejects_truncated_output(mock_http) -> None:
