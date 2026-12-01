@@ -22,7 +22,9 @@ describe('jobPostingLd', () => {
       validThrough: '2027-03-02T00:00:00.000Z',
       hiringOrganization: { '@type': 'Organization', name: 'Acme', sameAs: 'https://acme.io' },
       employmentType: ['FULL_TIME'],
-      jobLocation: [{ '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Berlin, Germany' } }],
+      jobLocation: [{
+        '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Berlin, Germany', addressCountry: 'DE' },
+      }],
       baseSalary: {
         '@type': 'MonetaryAmount', currency: 'EUR',
         value: { '@type': 'QuantitativeValue', minValue: 90_000, maxValue: 110_000, unitText: 'YEAR' },
@@ -31,11 +33,20 @@ describe('jobPostingLd', () => {
     });
   });
 
-  test('gives remote jobs the regions applicants may live in', () => {
-    const post = job(1, { company: 'Acme', roles: [role('Engineer')], remote: 'remote', locations: ['US'] });
+  test('gives remote jobs the countries applicants may live in', () => {
+    const post = job(1, { company: 'Acme', roles: [role('Engineer')], remote: 'remote', locations: ['Athens, Greece', 'US/Canada', 'USA'] });
     expect(jobPostingLd(post)).toMatchObject({
       jobLocationType: 'TELECOMMUTE',
-      applicantLocationRequirements: [{ '@type': 'AdministrativeArea', name: 'US' }],
+      applicantLocationRequirements: [
+        { '@type': 'Country', name: 'GR' }, { '@type': 'Country', name: 'US' }, { '@type': 'Country', name: 'CA' },
+      ],
+    });
+  });
+
+  test('leaves out an onsite country the location does not make certain', () => {
+    const post = job(1, { company: 'Acme', roles: [role('Engineer')], remote: 'onsite', locations: ['Tbilisi'] });
+    expect(jobPostingLd(post)).toMatchObject({
+      jobLocation: [{ '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: 'Tbilisi' } }],
     });
   });
 
@@ -43,7 +54,9 @@ describe('jobPostingLd', () => {
     expect(jobPostingLd(job(1, { company: null, roles: [role('Engineer')], remote: 'remote' }))).toBeNull();
     expect(jobPostingLd(job(2, { roles: [role('Engineer'), role('Designer')], remote: 'remote' }))).toBeNull();
     expect(jobPostingLd(job(3, { roles: [role('Engineer')], remote: 'onsite' }))).toBeNull();
-    expect(jobPostingLd(job(4, { roles: [role('Engineer')], remote: 'remote', applications_closed: true }))).toBeNull();
+    expect(jobPostingLd(job(4, { roles: [role('Engineer')], remote: 'remote', locations: ['US'], applications_closed: true }))).toBeNull();
+    expect(jobPostingLd(job(5, { roles: [role('Engineer')], remote: 'remote' }))).toBeNull();
+    expect(jobPostingLd(job(6, { roles: [role('Engineer')], remote: 'remote', locations: ['Europe', 'UTC-1 to UTC+3'] }))).toBeNull();
   });
 });
 
