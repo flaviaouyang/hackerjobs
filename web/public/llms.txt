@@ -9,6 +9,8 @@ The board is a static site: the pages load one JSON file per thread and month an
 - [Who is hiring](https://flaviaouyang.github.io/hackerjobs/hiring/): jobs, newest month first
 - [Who wants to be hired](https://flaviaouyang.github.io/hackerjobs/seeking/): candidates, newest month first
 - [About](https://flaviaouyang.github.io/hackerjobs/about/): where the posts come from, how they are parsed, update schedule, removal
+- `https://flaviaouyang.github.io/hackerjobs/hiring/{YYYY-MM}/`: every job in that month's thread, A to Z by company, each linked to its own page
+- `https://flaviaouyang.github.io/hackerjobs/jobs/{id}/`: one page per job post, where id is the Hacker News item id, with JobPosting data when the post is one role at a named company
 
 ## Data
 

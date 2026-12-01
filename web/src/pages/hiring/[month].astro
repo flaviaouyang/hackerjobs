@@ -1,0 +1,66 @@
+---
+import SiteHeader from '../../components/SiteHeader.astro';
+import Base from '../../layouts/Base.astro';
+import { loadHiringMonths, loadIndex } from '../../lib/data';
+import { arrangement, hnItem, monthLabel, someOf } from '../../lib/format';
+import { BASE, HOME } from '../../lib/site';
+import type { HiringPost } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const months = await loadHiringMonths(await loadIndex());
+  return months.map(({ month, posts }) => ({ params: { month }, props: { month, posts } }));
+}
+
+interface Props {
+  month: string;
+  posts: HiringPost[];
+}
+
+const { month, posts } = Astro.props;
+const label = monthLabel(month);
+const sorted = [...posts].sort(
+  (left, right) => (left.fields.company ?? '~').localeCompare(right.fields.company ?? '~') || left.id - right.id,
+);
+const jobUrl = (post: HiringPost) => `${BASE}jobs/${post.id}/`;
+const itemList = {
+  '@type': 'ItemList',
+  name: `Hacker News Who is hiring, ${label}`,
+  numberOfItems: sorted.length,
+  itemListElement: sorted.map((post, at) => ({
+    '@type': 'ListItem',
+    position: at + 1,
+    url: new URL(jobUrl(post), HOME).href,
+  })),
+};
+---
+
+<Base
+  title={`HN Who is hiring ${label}: ${posts.length} jobs · hackerjobs`}
+  description={`All ${posts.length} jobs from Hacker News' Who is hiring thread for ${label}, with roles, location and remote work for each, linked to the original posts.`}
+  jsonLd={[itemList]}
+>
+  <SiteHeader current="hiring" />
+  <main id="main" class="wrap archive">
+    <h1>HN Who is hiring {label}: {posts.length} jobs</h1>
+    <p class="lead">
+      Every job from the Hacker News “Who is hiring?” thread for {label}, A to Z by company.{' '}
+      <a href={`${BASE}hiring/?month=${month}`}>Search and filter them on the board</a>.
+    </p>
+    <ul class="archive-list">
+      {
+        sorted.map((post) => {
+          const fields = post.fields;
+          const where = [someOf(fields.locations, 3, ' · '), arrangement(fields.remote)].filter(Boolean).join(' · ');
+          return (
+            <li>
+              <a class="who" href={jobUrl(post)}>{fields.company ?? `Company not named (post by ${post.author})`}</a>
+              {fields.roles.length > 0 && <span class="roles-line">{someOf(fields.roles.map((role) => role.title), 4)}</span>}
+              {where && <span class="where">{where}</span>}
+              <a class="hn" href={hnItem(post.id)}>HN post</a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </main>
+</Base>

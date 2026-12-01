@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { applyLink, arrangement, dayLabel, hnItem, hnUser, repostMonth, withScheme } from '../lib/format';
 import { displayPay, formatRange } from '../lib/money';
+import { BASE } from '../lib/site';
 import type { HiringPost, Money, Rates } from '../lib/types';
 import { Details, type Detail, Ext, FullPost, HistoryBadge, LinkTo, MailLink, Out, PayBlock, ReportLink, Tech } from './shared';
 
@@ -8,7 +9,10 @@ interface Props {
   post: HiringPost;
   currency: string;
   rates: Rates;
-  onHistory: (post: HiringPost) => void;
+  /** Opens the company's other posts; without it, the badge isn't shown. */
+  onHistory?: (post: HiringPost) => void;
+  /** On the post's own page: everything shown, no expand buttons, the name not linked. */
+  standalone?: boolean;
 }
 
 const STAGES: Record<string, string> = {
@@ -24,9 +28,9 @@ function money(value: Money | null): string | null {
 
 const capitalize = (value: string) => value[0].toUpperCase() + value.slice(1);
 
-export function JobCard({ post, currency, rates, onHistory }: Props) {
-  const [open, setOpen] = useState(false);
-  const [allRoles, setAllRoles] = useState(false);
+export function JobCard({ post, currency, rates, onHistory, standalone = false }: Props) {
+  const [open, setOpen] = useState(standalone);
+  const [allRoles, setAllRoles] = useState(standalone);
   const fields = post.fields;
   const apply = applyLink(fields);
   const repost = post.repost_of !== null ? repostMonth(post) : null;
@@ -43,7 +47,8 @@ export function JobCard({ post, currency, rates, onHistory }: Props) {
     ['How', how.join(' · ')],
     ['Stack', fields.technologies.length > 0 && <Tech names={fields.technologies} />],
   ];
-  const collapsible = fields.roles.length > ROLES_SHOWN + 1;
+  const name = fields.company ?? <span class="unnamed">Company not named</span>;
+  const collapsible = !standalone && fields.roles.length > ROLES_SHOWN + 1;
   const roles = collapsible && !allRoles ? fields.roles.slice(0, ROLES_SHOWN) : fields.roles;
   const details: Detail[] = [
     ['Website', fields.company_website && <Out href={withScheme(fields.company_website)}>{fields.company_website}</Out>],
@@ -64,13 +69,13 @@ export function JobCard({ post, currency, rates, onHistory }: Props) {
   return (
     <article class="card">
       <div class="card-head">
-        <h2>{fields.company ?? <span class="unnamed">Company not named</span>}</h2>
+        <h2>{standalone ? name : <a class="name" href={`${BASE}jobs/${post.id}/`}>{name}</a>}</h2>
         {fields.pay ? <PayBlock pay={fields.pay} currency={currency} rates={rates} /> : <span />}
         <div class="meta">
           {fields.applications_closed && <span class="badge closed">Applications closed</span>}
           {post.new && <span class="badge new">New company</span>}
           {repost && <span class="badge repost">Repost of {repost}</span>}
-          <HistoryBadge post={post} onOpen={() => onHistory(post)} />
+          {onHistory && <HistoryBadge post={post} onOpen={() => onHistory(post)} />}
           {about.length > 0 && <span class="tags">{about.join(' · ')}</span>}
           <time dateTime={new Date(post.posted_at * 1000).toISOString()}>{dayLabel(post.posted_at)}</time>
         </div>
@@ -128,9 +133,11 @@ export function JobCard({ post, currency, rates, onHistory }: Props) {
           by <Out href={hnUser(post.author)}>{post.author}</Out>
         </span>
         <ReportLink id={post.id} name={fields.company ?? `post by ${post.author}`} />
-        <button class="button quiet expand" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? 'Hide full post' : 'Show full post'}
-        </button>
+        {!standalone && (
+          <button class="button quiet expand" type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Hide full post' : 'Show full post'}
+          </button>
+        )}
       </div>
       {open && (
         <div class="details">

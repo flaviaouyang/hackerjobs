@@ -127,6 +127,8 @@ legend.label { margin-bottom: var(--space-3); padding: 0; }
 .card:hover { border-color: var(--line-strong); }
 .card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px var(--space-6); align-items: start; }
 .card h2 { margin: 0; font-size: var(--text-name); font-weight: 500; letter-spacing: var(--tracking-title); line-height: 1.3; }
+.card h2 .name, .brief .name { color: inherit; text-decoration: none; }
+.card h2 .name:hover, .brief .name:hover { text-decoration: underline; text-decoration-color: var(--accent); }
 .unnamed { color: var(--soft); font-style: italic; font-weight: 400; }
 .pay { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .pay strong { font-size: var(--text-name); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; line-height: 1.3; }
@@ -221,9 +223,18 @@ dialog::backdrop { background: rgb(10 14 30 / 0.45); }
 @media (prefers-reduced-motion: reduce) { .starbox { animation: none; } .starbox .row a, .starbox .row button { transition: none; } }
 @media (max-width: 600px) { .starbox { left: var(--space-3); right: var(--space-3); bottom: var(--space-3); width: auto; } }
 
-/* About page */
+/* About, job and month archive pages */
 .prose { max-width: 46rem; padding-block: var(--space-8) var(--space-12); }
-.prose h1 { margin: 0 0 var(--space-2); font-size: 1.75rem; font-weight: 500; letter-spacing: var(--tracking-title); }
+.prose h1, .job-page h1, .archive h1 { margin: 0 0 var(--space-2); font-size: 1.75rem; font-weight: 500; letter-spacing: var(--tracking-title); }
+.job-page, .archive { max-width: 52rem; padding-block: var(--space-6) var(--space-12); }
+.job-page { display: flex; flex-direction: column; gap: var(--space-4); }
+.job-page h1 { margin: 0; }
+.crumbs, .lead { margin: 0; font-size: var(--text-sm); color: var(--soft); }
+.archive-list { list-style: none; margin: var(--space-6) 0 0; padding: 0; border-top: 1px solid var(--line); }
+.archive-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
+.archive-list .who { font-weight: 500; }
+.archive-list .roles-line, .archive-list .where { color: var(--soft); font-size: var(--text-sm); }
+.archive-list .hn { margin-left: auto; font-size: var(--text-sm); }
 .prose h2 { margin: var(--space-6) 0 var(--space-2); font-size: var(--text-name); font-weight: 500; letter-spacing: var(--tracking-title); }
 .prose p { margin: 0; color: var(--soft); }
 .prose code { font: 0.9em var(--font-mono); }
