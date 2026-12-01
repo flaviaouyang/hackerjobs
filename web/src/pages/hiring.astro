@@ -1,11 +1,17 @@
 ---
 import { Board } from '../components/Board';
 import Base from '../layouts/Base.astro';
+import { datasetLd } from '../lib/dataset';
+import { loadPreview } from '../lib/preview';
+import { HOME } from '../lib/site';
+
+const preview = await loadPreview('hiring');
 ---
 
 <Base
   title="Who is hiring · hackerjobs"
+  jsonLd={[datasetLd(HOME, preview?.index)]}
   description="Jobs from Hacker News' monthly Who is hiring threads, searchable by role, pay, location and technology."
 >
-  <Board client:load kind="hiring" />
+  <Board client:load kind="hiring" preview={preview} />
 </Base>
