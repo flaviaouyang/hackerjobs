@@ -1,0 +1,21 @@
+# hackerjobs
+
+> A free job board for Hacker News' monthly "Who is hiring?" and "Who wants to be hired?" threads. Every top-level post since January 2026 is parsed by rules and AI into structured fields (roles, pay, location, remote work, technologies, company stage, industry) and linked back to its original post. Open source under the MIT licence.
+
+The board is a static site: the pages load one JSON file per thread and month and search and filter in the browser. Details are read by rules and AI and can contain mistakes; each entry links to its original Hacker News post, which is the source of truth.
+
+## Pages
+
+- [Who is hiring](https://flaviaouyang.github.io/hackerjobs/hiring/): jobs, newest month first
+- [Who wants to be hired](https://flaviaouyang.github.io/hackerjobs/seeking/): candidates, newest month first
+- [About](https://flaviaouyang.github.io/hackerjobs/about/): where the posts come from, how they are parsed, update schedule, removal
+
+## Data
+
+- [index.json](https://flaviaouyang.github.io/hackerjobs/data/index.json): months available with post counts per board, the export time (`generated_at`) and the exchange rates used for pay (`rates.cad_per_unit`, Bank of Canada)
+- `https://flaviaouyang.github.io/hackerjobs/data/{kind}-{YYYY-MM}.json`, where kind is `hiring` or `seeking`: that month's posts. Each post has `id` (the Hacker News item id), `author`, `posted_at` (Unix time), `html` (the post), `new`, `repost_of`, `history` (the same company's or candidate's other posts) and `fields` (the parsed details). Email addresses in `fields` are scrambled.
+
+## Source
+
+- [Repository](https://github.com/flaviaouyang/hackerjobs): the pipeline (Python), the site (Astro and Preact) and the parsing benchmark
+- [Field types](https://github.com/flaviaouyang/hackerjobs/blob/main/web/src/lib/types.ts): the shape of every field in the data files
