@@ -20,6 +20,10 @@ const COMMON_CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'CHF', 'INR', 'JPY
 const LABELS: Record<Kind, string> = { hiring: 'Hiring', seeking: 'Seeking' };
 
 const months = new Map<string, Promise<Post[]>>();
+// GitHub Pages lets browsers reuse files for 10 minutes, and Safari keeps reusing the data files
+// even after a hard reload, so a fresh page could show the previous update's posts. Revalidating
+// costs a 304 when nothing changed.
+const REVALIDATE: RequestInit = { cache: 'no-cache' };
 
 /** One month of posts, fetched once per page view. */
 function loadMonth(kind: Kind, month: string): Promise<Post[]> {
@@ -27,7 +31,7 @@ function loadMonth(kind: Kind, month: string): Promise<Post[]> {
   if (!months.has(key)) {
     months.set(
       key,
-      fetch(`${BASE}data/${key}.json`).then((response) => {
+      fetch(`${BASE}data/${key}.json`, REVALIDATE).then((response) => {
         if (!response.ok) throw new Error(`Could not load ${monthLabel(month)} (${response.status})`);
         return response.json() as Promise<Post[]>;
       }),
@@ -98,7 +102,7 @@ export function Board({ kind, preview }: { kind: Kind; preview?: Preview }) {
   useEffect(() => {
     setFilters(parseFilters(window.location.search));
     setReady(true);
-    fetch(`${BASE}data/index.json`)
+    fetch(`${BASE}data/index.json`, REVALIDATE)
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Could not load the board'))))
       .then(setIndex, (failure: Error) => setError(failure.message));
   }, []);
