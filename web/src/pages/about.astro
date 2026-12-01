@@ -1,7 +1,7 @@
 ---
+import SiteHeader from '../components/SiteHeader.astro';
 import Base from '../layouts/Base.astro';
 import { REPO } from '../lib/format';
-import { BASE } from '../lib/site';
 
 const TAGS = /<[^>]+>/g;
 
@@ -64,15 +64,7 @@ const faqLd = {
   description="How hackerjobs works: where the Hacker News hiring posts come from, how they are parsed, how often the board updates, and how to remove a post."
   jsonLd={[faqLd]}
 >
-  <header class="bar">
-    <div class="wrap">
-      <a class="mark" href={`${BASE}hiring/`}>hacker<span>jobs</span></a>
-      <nav class="tabs" aria-label="Board">
-        <a href={`${BASE}hiring/`}>Hiring</a>
-        <a href={`${BASE}seeking/`}>Seeking</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader />
   <main id="main" class="wrap prose">
     <h1>About hackerjobs</h1>
     {
