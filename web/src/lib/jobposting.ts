@@ -1,3 +1,4 @@
+import { countries } from './countries';
 import { monthLabel, withScheme } from './format';
 import type { HiringPost, Pay } from './types';
 
@@ -23,10 +24,19 @@ function salary(pay: Pay | null): Record<string, unknown> | null {
   };
 }
 
+/** An onsite location as a Place, with its country when the name makes it certain. */
+function place(name: string): Record<string, unknown> {
+  const [country, ...more] = countries(name);
+  return {
+    '@type': 'Place',
+    address: { '@type': 'PostalAddress', addressLocality: name, ...(country && !more.length && { addressCountry: country }) },
+  };
+}
+
 /**
  * Schema.org JobPosting for an open post with a named company and exactly one role, the only case
- * that is one job on one page as Google requires. Remote jobs give where applicants may live; others
- * need a location.
+ * that is one job on one page as Google requires. Remote jobs need a country applicants may live in;
+ * others need a location.
  *
  * @returns The structured data, or null when the post doesn't qualify
  */
@@ -35,10 +45,11 @@ export function jobPostingLd(post: HiringPost): Record<string, unknown> | null {
   const [role, ...others] = fields.roles;
   const remote = fields.remote === 'remote';
   const locations = role?.locations.length ? role.locations : fields.locations;
-  if (!fields.company || !role || others.length || fields.applications_closed || (!remote && !locations.length)) {
+  const applicantCountries = remote ? [...new Set(locations.flatMap(countries))] : [];
+  if (!fields.company || !role || others.length || fields.applications_closed
+    || (remote ? !applicantCountries.length : !locations.length)) {
     return null;
   }
-  const places = locations.map((name) => ({ '@type': 'AdministrativeArea', name }));
   const pay = salary(role.pay ?? fields.pay);
   return {
     '@type': 'JobPosting',
@@ -55,8 +66,11 @@ export function jobPostingLd(post: HiringPost): Record<string, unknown> | null {
       employmentType: fields.employment_types.map((kind) => EMPLOYMENT[kind]).filter(Boolean),
     }),
     ...(remote
-      ? { jobLocationType: 'TELECOMMUTE', ...(places.length && { applicantLocationRequirements: places }) }
-      : { jobLocation: locations.map((name) => ({ '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: name } })) }),
+      ? {
+        jobLocationType: 'TELECOMMUTE',
+        applicantLocationRequirements: applicantCountries.map((name) => ({ '@type': 'Country', name })),
+      }
+      : { jobLocation: locations.map(place) }),
     ...(pay && { baseSalary: pay }),
     directApply: false,
   };
