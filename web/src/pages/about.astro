@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+import { REPO } from '../lib/format';
+import { BASE } from '../lib/site';
+
+const TAGS = /<[^>]+>/g;
+
+// Answers are HTML for the page; FAQPage structured data gets the same text without tags.
+const faq = [
+  {
+    question: 'What is hackerjobs?',
+    answer: `A free job board for Hacker News' monthly <em>Who is hiring?</em> and <em>Who wants to be hired?</em> threads. It lists every post since January 2026, searchable and filterable by role, pay, location, remote work, technologies, company stage and industry, and links each one back to its original post.`,
+  },
+  {
+    question: 'Where do the posts come from?',
+    answer: `From the threads the <a href="https://news.ycombinator.com/submitted?id=whoishiring">whoishiring</a> account posts each month, read through the <a href="https://github.com/HackerNews/API">official Hacker News API</a>. Only top-level comments are posts. Deleted and flagged posts are removed, and posts in the wrong thread, such as a candidate in a hiring thread, are left out.`,
+  },
+  {
+    question: 'How are posts parsed?',
+    answer: `Each post is read twice: by rules (the candidate template, the <code>Company | Role | Location</code> header, pay and email patterns) and by an AI model that may only copy what the post says. For each field, the source that scored better on a <a href="${REPO}/blob/main/eval/benchmark.jsonl">labelled benchmark</a> is used, and text the post doesn't contain is dropped.`,
+  },
+  {
+    question: 'Are the details accurate?',
+    answer: `Mostly, but rules and AI can make mistakes. Check the original post before you apply or reach out. Every card has a "Report a mistake" link, or you can <a href="${REPO}/issues/new?template=wrong-details.yml">report one here</a>.`,
+  },
+  {
+    question: 'How often is it updated?',
+    answer: 'At noon, 5 PM and 10 PM Eastern on the 1st to 4th of each month, while a new thread fills up, then at 9 AM Eastern on the 5th to 10th and the 16th.',
+  },
+  {
+    question: 'How is pay converted to my currency?',
+    answer: `With the latest exchange rates from the <a href="https://www.bankofcanada.ca/rates/exchange/">Bank of Canada</a>.`,
+  },
+  {
+    question: 'How do I remove my post?',
+    answer: `Delete or edit it on Hacker News and the board follows at its next update. To have it removed sooner, <a href="${REPO}/issues/new?template=remove-post.yml">open a removal request</a>.`,
+  },
+  {
+    question: 'Is my email address published?',
+    answer: 'Not in a form scrapers can read. Addresses are stored scrambled and turned into a link only when someone hovers, focuses or taps it. The board never publishes an address that a post disguised, such as "jo [at] example [dot] com", in decoded form.',
+  },
+  {
+    question: 'Does the site track me?',
+    answer: `It counts page views by path (never the search or filters in the URL) and totals of clicks on Apply, Email and Original post, with <a href="https://www.goatcounter.com">GoatCounter</a>. There are no cookies, and no IP addresses are stored.`,
+  },
+  {
+    question: 'Is it open source?',
+    answer: `Yes, under the MIT licence. The code, the parsing rules and the benchmark are <a href="${REPO}">on GitHub</a>, and contributions are welcome.`,
+  },
+];
+
+const faqLd = {
+  '@type': 'FAQPage',
+  mainEntity: faq.map(({ question, answer }) => ({
+    '@type': 'Question',
+    name: question,
+    acceptedAnswer: { '@type': 'Answer', text: answer.replace(TAGS, '') },
+  })),
+};
+---
+
+<Base
+  title="About · hackerjobs"
+  description="How hackerjobs works: where the Hacker News hiring posts come from, how they are parsed, how often the board updates, and how to remove a post."
+  jsonLd={[faqLd]}
+>
+  <header class="bar">
+    <div class="wrap">
+      <a class="mark" href={`${BASE}hiring/`}>hacker<span>jobs</span></a>
+      <nav class="tabs" aria-label="Board">
+        <a href={`${BASE}hiring/`}>Hiring</a>
+        <a href={`${BASE}seeking/`}>Seeking</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap prose">
+    <h1>About hackerjobs</h1>
+    {
+      faq.map(({ question, answer }) => (
+        <section>
+          <h2>{question}</h2>
+          <p set:html={answer} />
+        </section>
+      ))
+    }
+  </main>
+</Base>
