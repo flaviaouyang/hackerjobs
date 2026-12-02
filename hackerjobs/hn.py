@@ -14,6 +14,9 @@ HN_URL = "https://hacker-news.firebaseio.com/v0"
 # Submissions are fetched newest first in batches until one predates the start month.
 SUBMISSIONS_BATCH = 30
 CONCURRENCY = 50
+# A dropped connection or a 5xx/429 is retried, waiting RETRY_DELAY seconds, doubled per attempt.
+ATTEMPTS = 3
+RETRY_DELAY = 1.0
 THREAD_TITLE = re.compile(r"Ask HN: Who (is hiring|wants to be hired)\? \((\w+ \d{4})\)")
 KIND_BY_PHRASE = {"is hiring": Kind.HIRING, "wants to be hired": Kind.SEEKING}
 ALLOWED_TAGS = {"p", "a", "i", "pre", "code"}
@@ -95,13 +98,29 @@ class ThreadPosts:
     removed: frozenset[int]
 
 
+def _is_transient(error: httpx.HTTPError) -> bool:
+    if isinstance(error, httpx.HTTPStatusError):
+        status = error.response.status_code
+        return status >= 500 or status == httpx.codes.TOO_MANY_REQUESTS
+    return isinstance(error, httpx.TransportError)
+
+
+async def _get_json(client: httpx.AsyncClient, limit: asyncio.Semaphore, path: str) -> Any:
+    for attempt in range(ATTEMPTS):
+        try:
+            async with limit:
+                response = await client.get(f"{HN_URL}/{path}")
+            return response.raise_for_status().json()
+        except httpx.HTTPError as error:
+            if attempt == ATTEMPTS - 1 or not _is_transient(error):
+                raise
+            await asyncio.sleep(RETRY_DELAY * 2**attempt)
+
+
 async def _item(
     client: httpx.AsyncClient, limit: asyncio.Semaphore, item_id: int
 ) -> dict[str, Any] | None:
-    async with limit:
-        response = await client.get(f"{HN_URL}/item/{item_id}.json")
-    response.raise_for_status()
-    return response.json()
+    return await _get_json(client, limit, f"item/{item_id}.json")
 
 
 async def fetch_threads(
@@ -118,12 +137,10 @@ async def fetch_threads(
         Matching threads
 
     Raises:
-        httpx.HTTPStatusError: If the HN API returns an error
+        httpx.HTTPError: If the HN API still fails after ATTEMPTS tries, or fails permanently
     """
     start = int(datetime.strptime(since, "%Y-%m").replace(tzinfo=UTC).timestamp())
-    response = await client.get(f"{HN_URL}/user/whoishiring.json")
-    response.raise_for_status()
-    submitted = response.json()["submitted"]
+    submitted = (await _get_json(client, limit, "user/whoishiring.json"))["submitted"]
     threads: list[Thread] = []
     for offset in range(0, len(submitted), SUBMISSIONS_BATCH):
         batch = submitted[offset : offset + SUBMISSIONS_BATCH]
@@ -157,7 +174,7 @@ async def fetch_posts(
         Live posts with sanitized HTML, and the ids HN has hidden or deleted
 
     Raises:
-        httpx.HTTPStatusError: If the HN API returns an error
+        httpx.HTTPError: If the HN API still fails after ATTEMPTS tries, or fails permanently
     """
     story = await _item(client, limit, thread.id)
     kids = story.get("kids", []) if story else []

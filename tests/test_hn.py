@@ -1,7 +1,10 @@
 import asyncio
+import itertools
 import json
+from collections.abc import Callable
 
 import httpx
+import pytest
 
 from hackerjobs import hn
 from hackerjobs.hn import Post, Thread, parse_thread
@@ -77,3 +80,69 @@ def test_fetch_reads_the_official_api_and_separates_removed_posts(mock_http) -> 
     assert fetched.thread == Thread(10, Kind.HIRING, "2026-01")
     assert fetched.posts == [Post(20, 10, "acme", 5, "Acme")]
     assert fetched.removed == {21, 22}
+
+
+def _thread_with_one_post(fail: Callable[[int], httpx.Response | None]) -> Callable:
+    """HN API handler with one hiring thread (10) and one post (20); fail may intercept a call."""
+    calls = itertools.count(1)
+    items = {
+        10: {
+            "id": 10,
+            "type": "story",
+            "time": 1767225610,
+            "title": "Ask HN: Who is hiring? (January 2026)",
+            "kids": [20],
+        },
+        20: {"id": 20, "type": "comment", "by": "acme", "time": 5, "text": "Acme"},
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/user/whoishiring.json"):
+            return httpx.Response(200, json={"submitted": [10]})
+        item_id = int(request.url.path.rsplit("/", 1)[1].removesuffix(".json"))
+        if item_id == 20 and (failure := fail(next(calls))):
+            return failure
+        return httpx.Response(200, json=items[item_id])
+
+    return handler
+
+
+def test_fetch_retries_dropped_connections_and_server_errors(mock_http, monkeypatch) -> None:
+    monkeypatch.setattr(hn, "RETRY_DELAY", 0)
+
+    def fail(call: int) -> httpx.Response | None:
+        if call == 1:
+            raise httpx.ReadError("connection reset")
+        return httpx.Response(503) if call == 2 else None
+
+    mock_http(_thread_with_one_post(fail))
+    [fetched] = asyncio.run(hn.fetch("2026-01"))
+    assert fetched.posts == [Post(20, 10, "acme", 5, "Acme")]
+
+
+def test_fetch_gives_up_after_the_last_attempt(mock_http, monkeypatch) -> None:
+    monkeypatch.setattr(hn, "RETRY_DELAY", 0)
+    attempts: list[int] = []
+
+    def fail(call: int) -> httpx.Response:
+        attempts.append(call)
+        return httpx.Response(502)
+
+    mock_http(_thread_with_one_post(fail))
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(hn.fetch("2026-01"))
+    assert len(attempts) == hn.ATTEMPTS
+
+
+def test_fetch_does_not_retry_client_errors(mock_http, monkeypatch) -> None:
+    monkeypatch.setattr(hn, "RETRY_DELAY", 0)
+    attempts: list[int] = []
+
+    def fail(call: int) -> httpx.Response:
+        attempts.append(call)
+        return httpx.Response(404)
+
+    mock_http(_thread_with_one_post(fail))
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(hn.fetch("2026-01"))
+    assert attempts == [1]
