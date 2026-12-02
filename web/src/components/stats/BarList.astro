@@ -1,0 +1,43 @@
+---
+import { tipData } from '../../lib/charts';
+
+export interface Bar {
+  label: string;
+  value: number;
+  /** Strong text at the bar's tip, then quieter text after it. */
+  main: string;
+  rest?: string;
+  head: string;
+  tip: [string, string][];
+}
+
+interface Props {
+  bars: Bar[];
+  max: number;
+  label: string;
+  /** Percent of the row the longest bar takes, leaving the rest for its value. */
+  span?: number;
+}
+
+// Each bar is its own SVG without a viewBox, sized in percent, so its text stays at its real size
+// on every screen.
+const { bars, max, label, span = 62 } = Astro.props;
+const width = (value: number) => Math.max(0.5, (value / max) * span);
+---
+
+<ul class="bars" aria-label={label}>
+  {
+    bars.map((bar) => (
+      <li class="tip-target" tabindex="0" data-tip-head={bar.head} data-tip={tipData(bar.tip)} aria-label={`${bar.label}: ${bar.main}${bar.rest ?? ''}`}>
+        <span class="bar-label">{bar.label}</span>
+        <svg class="bar-track" aria-hidden="true">
+          <rect class="mark s1" x="0" y="2" width={`${width(bar.value)}%`} height="20" rx="4" />
+          <rect class="mark s1" x="0" y="2" width="4" height="20" />
+          <text x={`${width(bar.value)}%`} dx="8" y="17">
+            <tspan class="strong">{bar.main}</tspan>{bar.rest && <tspan>{bar.rest}</tspan>}
+          </text>
+        </svg>
+      </li>
+    ))
+  }
+</ul>

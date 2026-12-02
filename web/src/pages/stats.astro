@@ -1,0 +1,396 @@
+---
+import SiteHeader from '../components/SiteHeader.astro';
+import BarList from '../components/stats/BarList.astro';
+import LineChart from '../components/stats/LineChart.astro';
+import SegmentBar from '../components/stats/SegmentBar.astro';
+import StackedColumns from '../components/stats/StackedColumns.astro';
+import Base from '../layouts/Base.astro';
+import { loadHiringMonths, loadIndex, loadMonth } from '../lib/data';
+import { datasetLd } from '../lib/dataset';
+import { DEFAULT_FILTERS, type Filters, serializeFilters } from '../lib/filters';
+import { monthLabel } from '../lib/format';
+import { ARRANGEMENTS, computeStats, latestFullMonth, MIN_GROUP, type PayGroup, type TechShare } from '../lib/stats';
+import { change, findings, monthRange, percent, percentFine, postsRange, remoteRange, usd } from '../lib/stats-text';
+import { BASE, HOME } from '../lib/site';
+import type { Kind, SeekingPost } from '../lib/types';
+
+const index = await loadIndex();
+const full = index && latestFullMonth(index);
+const stats =
+  index && full
+    ? computeStats({
+        index,
+        hiring: Object.fromEntries((await loadHiringMonths(index)).map(({ month, posts }) => [month, posts])),
+        seeking: (await loadMonth('seeking', full)) as SeekingPost[],
+      })
+    : null;
+
+// Every figure links to the board view it was counted from, closed posts included.
+const board = (kind: Kind, filters: Partial<Filters>) =>
+  `${BASE}${kind}/${serializeFilters({ ...DEFAULT_FILTERS, month: stats?.month ?? null, hideClosed: false, ...filters })}`;
+const names = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'Onsite' };
+const SERIES = ['s1', 's2', 's3'];
+const label = stats ? monthLabel(stats.month) : '';
+const remote = stats && remoteRange(stats);
+const payBars = (groups: PayGroup[]) =>
+  groups.map((group) => ({
+    label: group.label,
+    value: group.median,
+    main: usd(group.median),
+    rest: ` · ${group.roles} roles`,
+    head: group.label,
+    tip: [[usd(group.median), 'median a year'], [String(group.roles), 'roles with yearly pay']] as [string, string][],
+  }));
+const techBars = (items: TechShare[], what: string) =>
+  items.map((item) => {
+    const moved = change(item);
+    return {
+      label: item.name,
+      value: item.share,
+      main: percentFine(item.share),
+      rest: moved === null ? '' : `   ${moved} pts`,
+      head: item.name,
+      tip: [
+        [percentFine(item.share), `of ${what} (${item.posts})`],
+        ...(item.previous === null ? [] : [[percentFine(item.previous), 'the month before']]),
+      ] as [string, string][],
+    };
+  });
+const payMax = stats ? Math.max(...[...stats.pay.byCategory, ...stats.pay.byLevel].map((group) => group.median), 1) : 1;
+const share = (count: number, total: number) => (total ? (100 * count) / total : 0);
+const perks = stats
+  ? [
+      { title: 'Visa sponsorship', tally: stats.visa, yes: 'Sponsor' },
+      { title: 'Equity', tally: stats.equity, yes: 'Offer equity' },
+    ]
+  : [];
+---
+
+<Base
+  title="Hacker News hiring statistics · hackerjobs"
+  description={stats
+    ? `Hacker News Who is hiring in numbers for ${label}: job and candidate posts per month, remote work, advertised pay, the most-asked technologies, visa sponsorship and equity.`
+    : 'Hacker News Who is hiring in numbers: job and candidate posts per month, remote work, advertised pay and technologies.'}
+  jsonLd={[datasetLd(HOME, index ?? undefined)]}
+>
+  <SiteHeader />
+  <main id="main" class="wrap stats">
+    <h1>Hacker News hiring in numbers</h1>
+    {
+      !stats ? (
+        <p class="lead">The figures appear once a month's threads have closed and the data has been exported.</p>
+      ) : (
+        <>
+          <p class="lead">
+            {label}, the latest full month of the <em>Who is hiring?</em> and <em>Who wants to be hired?</em> threads. Rebuilt with every
+            board update; last updated{' '}
+            <time datetime={index?.generated_at}>
+              {new Date(index?.generated_at ?? '').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}
+            </time>
+            .
+          </p>
+
+          <section class="findings" aria-labelledby="findings">
+            <h2 class="label" id="findings">Findings</h2>
+            <ul>
+              {findings(stats).map((finding) => (
+                <li>
+                  <a href={`#${finding.section}`}>{finding.lead}</a>
+                  {finding.rest}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section class="stat-section" id="posts">
+            <h2>Posts per month</h2>
+            <p class="claim">{postsRange(stats)}</p>
+            <p class="base">
+              Top-level posts in each month's threads, {monthRange(stats.months.map((month) => month.month))}.
+              {stats.open &&
+                ` ${monthLabel(stats.open.month)}'s threads are still open (${stats.open.hiring} jobs and ${stats.open.seeking} candidates so far).`}
+            </p>
+            <ul class="legend">
+              <li><span class="key-line s1" />Job posts</li>
+              <li><span class="key-line s3" />Candidate posts</li>
+            </ul>
+            <div class="chart-scroll">
+              <LineChart
+                labels={stats.months.map((month) => monthLabel(month.month, 'short'))}
+                heads={stats.months.map((month) => monthLabel(month.month))}
+                lines={[
+                  { name: 'Candidate posts', series: 's3', values: stats.months.map((month) => month.seeking) },
+                  { name: 'Job posts', series: 's1', values: stats.months.map((month) => month.hiring) },
+                ]}
+                step={200}
+                label="Line chart of job and candidate posts per month"
+              />
+            </div>
+            <details class="table">
+              <summary>Show as a table</summary>
+              <table>
+                <thead><tr><th scope="col">Month</th><th scope="col">Job posts</th><th scope="col">Candidate posts</th></tr></thead>
+                <tbody>
+                  {stats.months.map((month) => (
+                    <tr><th scope="row">{monthLabel(month.month)}</th><td>{month.hiring}</td><td>{month.seeking}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+            <a class="view-link" href={board('hiring', {})}>See {label}'s jobs on the board</a>
+          </section>
+
+          {remote && (
+            <section class="stat-section" id="remote">
+              <h2>Remote, hybrid and onsite</h2>
+              <p class="claim">
+                {percent(remote.now)} of {label}'s jobs were fully remote; every month since {monthLabel(remote.from)} was between{' '}
+                {percent(remote.low)} and {percent(remote.high)}.
+              </p>
+              <p class="base">
+                Share of job posts that say how the job is worked ({stats.work.at(-1)?.total} of {stats.jobs} in {label}). Months with fewer than{' '}
+                {MIN_GROUP} such posts are left out.
+              </p>
+              <ul class="legend">
+                {ARRANGEMENTS.map((name, at) => <li><span class={`key-rect ${SERIES[at]}`} />{names[name]}</li>)}
+              </ul>
+              <div class="chart-scroll">
+                <StackedColumns
+                  columns={stats.work.map((month) => ({
+                    label: monthLabel(month.month, 'short'),
+                    head: monthLabel(month.month),
+                    parts: ARRANGEMENTS.map((name) => month.counts[name]),
+                  }))}
+                  names={ARRANGEMENTS.map((name) => names[name])}
+                  series={SERIES}
+                  label="Stacked columns of the remote, hybrid and onsite share of jobs per month"
+                />
+              </div>
+              <details class="table">
+                <summary>Show as a table</summary>
+                <table>
+                  <thead><tr><th scope="col">Month</th>{ARRANGEMENTS.map((name) => <th scope="col">{names[name]}</th>)}<th scope="col">Jobs</th></tr></thead>
+                  <tbody>
+                    {stats.work.map((month) => (
+                      <tr>
+                        <th scope="row">{monthLabel(month.month)}</th>
+                        {ARRANGEMENTS.map((name) => <td>{percent(share(month.counts[name], month.total))}</td>)}
+                        <td>{month.total}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+              <a class="view-link" href={board('hiring', { remote: ['remote'] })}>See {label}'s remote jobs on the board</a>
+            </section>
+          )}
+
+          {stats.pay.byCategory.length > 0 && (
+            <section class="stat-section" id="pay">
+              <h2>Advertised pay</h2>
+              <p class="claim">
+                Median yearly pay: {stats.pay.byCategory.map((group) => `${group.label} ${usd(group.median)}`).join(', ')}.
+              </p>
+              <p class="base">
+                Midpoint of each yearly range in US dollars, {monthRange(stats.pay.months)}: {stats.pay.roles} roles with yearly pay. A company
+                that posted more than once counts once, and a range shared by several roles is left out. Groups with fewer than {MIN_GROUP} roles
+                are not shown.
+              </p>
+              <div class="two">
+                <div>
+                  <h3>By kind of work</h3>
+                  <BarList bars={payBars(stats.pay.byCategory)} max={payMax} span={45} label="Median yearly pay by kind of work" />
+                </div>
+                {stats.pay.byLevel.length > 0 && (
+                  <div>
+                    <h3>By seniority</h3>
+                    <BarList bars={payBars(stats.pay.byLevel)} max={payMax} span={45} label="Median yearly pay by seniority" />
+                  </div>
+                )}
+              </div>
+              <details class="table">
+                <summary>Show as a table</summary>
+                <table>
+                  <thead><tr><th scope="col">Group</th><th scope="col">Median a year (USD)</th><th scope="col">Roles</th></tr></thead>
+                  <tbody>
+                    {[...stats.pay.byCategory, ...stats.pay.byLevel].map((group) => (
+                      <tr><th scope="row">{group.label}</th><td>{usd(group.median)}</td><td>{group.roles}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+              <a class="view-link" href={board('hiring', { work: [stats.pay.byCategory[0].value ?? ''], sort: 'pay' })}>
+                See {label}'s {stats.pay.byCategory[0].label.toLowerCase()} jobs by pay on the board
+              </a>
+            </section>
+          )}
+
+          {stats.tech.length > 0 && (
+            <section class="stat-section" id="tech">
+              <h2>Most-asked technologies</h2>
+              <p class="claim">The {stats.tech.length} technologies named in the most job posts in {label}, with the change from the month before.</p>
+              <p class="base">Share of {stats.jobs} job posts naming each technology; changes in percentage points.</p>
+              <BarList bars={techBars(stats.tech, 'job posts')} max={Math.max(...stats.tech.map((item) => item.share))} label={`Top technologies in job posts, ${label}`} />
+              <details class="table">
+                <summary>Show as a table</summary>
+                <table>
+                  <thead><tr><th scope="col">Technology</th><th scope="col">Share</th><th scope="col">Month before</th><th scope="col">Change (pts)</th></tr></thead>
+                  <tbody>
+                    {stats.tech.map((item) => (
+                      <tr>
+                        <th scope="row"><a href={board('hiring', { tech: [item.name] })}>{item.name}</a></th>
+                        <td>{percentFine(item.share)}</td>
+                        <td>{item.previous === null ? '' : percentFine(item.previous)}</td>
+                        <td>{change(item) ?? ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+              <a class="view-link" href={board('hiring', { tech: [stats.tech[0].name] })}>See {label}'s {stats.tech[0].name} jobs on the board</a>
+            </section>
+          )}
+
+          {stats.jobs > 0 && (
+            <section class="stat-section" id="perks">
+              <h2>Visa sponsorship and equity</h2>
+              <p class="claim">
+                {percent(share(stats.equity.yes, stats.jobs))} of {label}'s jobs mention equity, and {percent(share(stats.visa.yes, stats.jobs))} say
+                they sponsor visas. Most posts don't say either way.
+              </p>
+              <p class="base">Of {stats.jobs} job posts in {label}.</p>
+              {perks.map(({ title, tally, yes }) => (
+                <div class="seg-row">
+                  <h3>{title}</h3>
+                  <SegmentBar
+                    title={title}
+                    parts={[
+                      { name: yes, count: tally.yes, series: 's1' },
+                      { name: 'Says no', count: tally.no, series: 's3' },
+                      { name: "Doesn't say", count: tally.unknown, series: 'rest' },
+                    ]}
+                  />
+                  <p class="base">
+                    {tally.yes} {yes.toLowerCase()} ({percent(share(tally.yes, stats.jobs))}), {tally.no} say no ({percent(share(tally.no, stats.jobs))}),{' '}
+                    {tally.unknown} don't say.
+                  </p>
+                </div>
+              ))}
+              <ul class="legend">
+                <li><span class="key-rect s1" />Sponsors or offers</li>
+                <li><span class="key-rect s3" />Says no</li>
+                <li><span class="key-rect rest" />Doesn't say</li>
+              </ul>
+              <a class="view-link" href={board('hiring', { visa: true })}>See {label}'s jobs that sponsor visas</a>
+            </section>
+          )}
+
+          {stats.candidates > 0 && (
+            <section class="stat-section" id="candidates">
+              <h2>Candidates</h2>
+              <p class="claim">
+                {percent(share(stats.candidatesRemote, stats.candidates))} of candidates are open to remote work
+                {stats.candidateTech[0] && `, and ${percent(stats.candidateTech[0].share)} list ${stats.candidateTech[0].name}`}.
+              </p>
+              <p class="base">Of {stats.candidates} posts in {label}'s <em>Who wants to be hired?</em> thread.</p>
+              <div class="candidates">
+                <div class="tile">
+                  <span class="label">Open to remote work</span>
+                  <span class="value">{percent(share(stats.candidatesRemote, stats.candidates))}</span>
+                  <span class="sub">{stats.candidatesRemote} of {stats.candidates} candidates</span>
+                </div>
+                {stats.candidateTech.length > 0 && (
+                  <div>
+                    <h3>Top technologies</h3>
+                    <BarList
+                      bars={techBars(stats.candidateTech, 'candidate posts')}
+                      max={Math.max(...stats.candidateTech.map((item) => item.share))}
+                      label={`Top technologies candidates list, ${label}`}
+                    />
+                  </div>
+                )}
+              </div>
+              <details class="table">
+                <summary>Show as a table</summary>
+                <table>
+                  <thead><tr><th scope="col">Technology</th><th scope="col">Share of candidate posts</th></tr></thead>
+                  <tbody>
+                    {stats.candidateTech.map((item) => (
+                      <tr><th scope="row">{item.name}</th><td>{percentFine(item.share)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+              <a class="view-link" href={board('seeking', { remote: ['remote'] })}>See {label}'s candidates on the board</a>
+            </section>
+          )}
+
+          <section class="caveats">
+            <h2>How these numbers are made</h2>
+            <ul>
+              <li>
+                Pay is as advertised, converted to US dollars at the Bank of Canada rate of{' '}
+                {new Date(`${index?.rates.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}.
+                Medians use the midpoint of each range.
+              </li>
+              <li>Every figure comes from parsing posts by rules and AI, and inherits their mistakes.</li>
+              <li>Groups with fewer than {MIN_GROUP} posts or roles are not shown. Each section links to the board view it was counted from.</li>
+            </ul>
+          </section>
+        </>
+      )
+    }
+  </main>
+  <div id="tip" class="tip" hidden></div>
+</Base>
+
+<script>
+  // Hover and keyboard tooltips for chart marks. Each target's data-tip holds [value, name, series]
+  // rows; text goes in with textContent. The same values are in each chart's table.
+  const tip = document.getElementById('tip') as HTMLElement;
+  const show = (target: Element, x: number, y: number) => {
+    const rows = JSON.parse(target.getAttribute('data-tip') ?? '[]') as [string, string, string][];
+    const head = document.createElement('div');
+    head.className = 'tip-head';
+    head.textContent = target.getAttribute('data-tip-head') ?? '';
+    tip.replaceChildren(
+      head,
+      ...rows.map(([value, name, series]) => {
+        const row = document.createElement('div');
+        row.className = 'tip-row';
+        const key = document.createElement('span');
+        key.className = `key-line ${series}`;
+        const strong = document.createElement('strong');
+        strong.textContent = value;
+        const label = document.createElement('span');
+        label.textContent = name;
+        row.append(...(series ? [key] : []), strong, label);
+        return row;
+      }),
+    );
+    tip.hidden = false;
+    tip.style.left = `${Math.min(x + 14, innerWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${Math.max(8, y - tip.offsetHeight - 10)}px`;
+    const svg = target.closest('svg');
+    const cross = svg?.querySelector('.crosshair');
+    const at = target.getAttribute('data-x');
+    if (cross && at) {
+      cross.setAttribute('x1', at);
+      cross.setAttribute('x2', at);
+      cross.classList.add('on');
+    }
+  };
+  const hide = (target: Element) => {
+    tip.hidden = true;
+    target.closest('svg')?.querySelector('.crosshair')?.classList.remove('on');
+  };
+  for (const target of document.querySelectorAll('.tip-target')) {
+    target.addEventListener('pointermove', (event) => show(target, (event as PointerEvent).clientX, (event as PointerEvent).clientY));
+    target.addEventListener('pointerleave', () => hide(target));
+    target.addEventListener('focus', () => {
+      const box = target.getBoundingClientRect();
+      show(target, box.left + box.width / 2, box.top);
+    });
+    target.addEventListener('blur', () => hide(target));
+  }
+</script>

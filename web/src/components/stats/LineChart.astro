@@ -1,0 +1,68 @@
+---
+import { niceMax, ticks, tipData } from '../../lib/charts';
+
+export interface Series {
+  name: string;
+  /** Series class, s1 to s3, which picks the colour. */
+  series: string;
+  values: number[];
+}
+
+interface Props {
+  /** One label per point, such as "Nov". */
+  labels: string[];
+  /** Tooltip heading per point, such as "November 2026". */
+  heads: string[];
+  lines: Series[];
+  step: number;
+  label: string;
+}
+
+const { labels, heads, lines, step, label } = Astro.props;
+const WIDTH = 800;
+const HEIGHT = 260;
+const [left, right, top, bottom] = [44, 660, 12, 228];
+const max = niceMax(Math.max(...lines.flatMap((line) => line.values)), step);
+const x = (at: number) => left + (labels.length > 1 ? (at * (right - left)) / (labels.length - 1) : (right - left) / 2);
+const y = (value: number) => bottom - (value / max) * (bottom - top);
+const slot = labels.length > 1 ? (right - left) / (labels.length - 1) : right - left;
+const last = labels.length - 1;
+---
+
+<svg class="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+  {
+    ticks(max, step).map((value) => (
+      <>
+        <line class={value ? 'grid' : 'axis'} x1={left} x2={right} y1={y(value)} y2={y(value)} />
+        <text class="tick" x={left - 8} y={y(value) + 4} text-anchor="end">{value.toLocaleString('en-US')}</text>
+      </>
+    ))
+  }
+  {labels.map((name, at) => <text class="tick" x={x(at)} y={bottom + 20} text-anchor="middle">{name}</text>)}
+  <line class="crosshair" x1={0} x2={0} y1={top} y2={bottom} />
+  {
+    lines.map((line) => (
+      <>
+        <polyline class={`line ${line.series}`} points={line.values.map((value, at) => `${x(at)},${y(value)}`).join(' ')} />
+        <circle class={`dot ${line.series}`} cx={x(last)} cy={y(line.values[last])} r="4" />
+        <text x={x(last) + 12} y={y(line.values[last]) + 4}>
+          <tspan class="strong">{line.values[last].toLocaleString('en-US')}</tspan> {line.name.toLowerCase()}
+        </text>
+      </>
+    ))
+  }
+  {
+    labels.map((_, at) => (
+      <g
+        class="tip-target"
+        tabindex="0"
+        data-x={x(at)}
+        data-tip-head={heads[at]}
+        data-tip={tipData(lines.map((line) => [line.values[at].toLocaleString('en-US'), line.name.toLowerCase(), line.series]))}
+        aria-label={`${heads[at]}: ${lines.map((line) => `${line.values[at]} ${line.name.toLowerCase()}`).join(', ')}`}
+      >
+        <rect class="hit" x={x(at) - slot / 2} y={top} width={slot} height={bottom - top} />
+      </g>
+    ))
+  }
+</svg>
