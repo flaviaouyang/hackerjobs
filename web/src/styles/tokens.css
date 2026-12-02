@@ -30,6 +30,16 @@
   --bar-line: #cdd6f5;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%233a5bd9' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
 
+  /* Charts: three series validated together for colour-blind separation on --card (dataviz
+     validator, all pairs); text never takes these colours. */
+  --series-1: #1b4ef5;
+  --on-series-1: #ffffff; /* labels inside series-1 fills */
+  --series-2: #14a38a;
+  --series-3: #d9622b;
+  --chart-rest: #dfe3f2; /* "doesn't say" parts */
+  --chart-grid: #e6e9f5;
+  --chart-axis: #c9cfe6;
+
   /* Type */
   --font-sans: 'Geist Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', monospace;
@@ -87,6 +97,13 @@
     --bar: #1c2332;
     --bar-line: #3d4659;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239ba6e0' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    --series-1: #5b8cff;
+    --on-series-1: #12151c;
+    --series-2: #14a38a;
+    --series-3: #e0702b;
+    --chart-rest: #2f3646;
+    --chart-grid: #262c3a;
+    --chart-axis: #3d4659;
   }
 }
 :root[data-theme='dark'] {
@@ -112,4 +129,11 @@
   --bar: #1c2332;
   --bar-line: #3d4659;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239ba6e0' stroke-width='1.5'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+  --series-1: #5b8cff;
+  --on-series-1: #12151c;
+  --series-2: #14a38a;
+  --series-3: #e0702b;
+  --chart-rest: #2f3646;
+  --chart-grid: #262c3a;
+  --chart-axis: #3d4659;
 }
