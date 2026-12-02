@@ -2,6 +2,7 @@
 import SiteHeader from '../components/SiteHeader.astro';
 import Base from '../layouts/Base.astro';
 import { REPO } from '../lib/format';
+import { BASE } from '../lib/site';
 
 const TAGS = /<[^>]+>/g;
 
@@ -22,6 +23,10 @@ const faq = [
   {
     question: 'Are the details accurate?',
     answer: `Mostly, but rules and AI can make mistakes. Check the original post before you apply or reach out. Every card has a "Report a mistake" link, or you can <a href="${REPO}/issues/new?template=wrong-details.yml">report one here</a>.`,
+  },
+  {
+    question: 'Are there statistics on Hacker News hiring?',
+    answer: `Yes. The <a href="${BASE}stats/">stats page</a> shows job and candidate posts per month, how many jobs are remote, advertised pay by kind of work and seniority, the most-asked technologies, and how many jobs offer visa sponsorship or equity. It is rebuilt with every update.`,
   },
   {
     question: 'How often is it updated?',
