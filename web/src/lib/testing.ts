@@ -1,4 +1,4 @@
-import type { HiringFields, HiringPost } from './types';
+import type { HiringFields, HiringPost, SeekingFields, SeekingPost } from './types';
 
 /** A hiring post for tests, with every field empty unless given. */
 export function job(id: number, fields: Partial<HiringFields>, extra: Partial<HiringPost> = {}): HiringPost {
@@ -12,4 +12,15 @@ export function job(id: number, fields: Partial<HiringFields>, extra: Partial<Hi
     application_instructions: null, applications_closed: null, seniority: [], contact_email: null,
   };
   return { id, author: `user${id}`, posted_at: id, html: '', key: null, new: true, repost_of: null, history: [], fields: { ...base, ...fields }, ...extra };
+}
+
+/** A seeking post for tests, with every field empty unless given. */
+export function candidate(id: number, fields: Partial<SeekingFields>): SeekingPost {
+  const base: SeekingFields = {
+    post_type: 'job_seeker', roles: [], role_categories: [], locations: [], remote: null, willing_to_relocate: null,
+    timezone: null, employment_types: [], pay: null, experience_years: null, work_authorization: null, availability: null,
+    languages: [], education: null, interests: [], technologies: [], contact: null, contact_email: null, website: null,
+    linkedin: null, github: null, resume_url: null, arrangements: [], seniority: [],
+  };
+  return { id, author: `user${id}`, posted_at: id, html: '', key: null, new: true, repost_of: null, history: [], fields: { ...base, ...fields } };
 }
