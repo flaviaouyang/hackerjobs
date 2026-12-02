@@ -1,0 +1,84 @@
+---
+import { columnPath, tipData } from '../../lib/charts';
+import { percent } from '../../lib/stats-text';
+
+export interface Column {
+  label: string;
+  head: string;
+  /** Counts per part, bottom first. */
+  parts: number[];
+}
+
+interface Props {
+  columns: Column[];
+  /** Part names, bottom first. */
+  names: string[];
+  /** Series classes, bottom first. */
+  series: string[];
+  label: string;
+}
+
+const { columns, names, series, label } = Astro.props;
+const WIDTH = 800;
+const HEIGHT = 250;
+const [left, right, top, bottom] = [44, 660, 10, 218];
+const [bar, gap] = [24, 2];
+const x = (at: number) => left + 18 + (columns.length > 1 ? (at * (right - left - 36)) / (columns.length - 1) : (right - left - 36) / 2);
+const y = (share: number) => bottom - share * (bottom - top);
+
+// Each column's parts as y ranges, with the 2px gaps taken out of the plotted height.
+const layout = columns.map((column) => {
+  const total = column.parts.reduce((sum, count) => sum + count, 0);
+  const usable = bottom - top - gap * (column.parts.length - 1);
+  let base = bottom;
+  return column.parts.map((count, at) => {
+    const height = total ? (count / total) * usable : 0;
+    const part = { at, count, share: total ? (100 * count) / total : 0, y: base - height, height, total };
+    base -= height + gap;
+    return part;
+  });
+});
+const final = layout.at(-1) ?? [];
+---
+
+<svg class="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+  {
+    [0, 0.5, 1].map((share) => (
+      <>
+        <line class={share ? 'grid' : 'axis'} x1={left} x2={right} y1={y(share)} y2={y(share)} />
+        <text class="tick" x={left - 8} y={y(share) + 4} text-anchor="end">{share * 100}%</text>
+      </>
+    ))
+  }
+  {
+    columns.map((column, at) => (
+      <g
+        class="tip-target"
+        tabindex="0"
+        data-tip-head={`${column.head}, ${layout[at][0]?.total ?? 0} jobs`}
+        data-tip={tipData(layout[at].map((part) => [percent(part.share), `${names[part.at].toLowerCase()} (${part.count})`, series[part.at]]))}
+        aria-label={`${column.head}: ${layout[at].map((part) => `${names[part.at]} ${percent(part.share)}`).join(', ')}`}
+      >
+        {
+          layout[at].map((part) =>
+            part.height > 0 && (
+              <path
+                class={`mark ${series[part.at]}`}
+                d={part.at === column.parts.length - 1 ? columnPath(x(at) - bar / 2, part.y + part.height, bar, part.height) : `M${x(at) - bar / 2},${part.y}h${bar}v${part.height}h-${bar}z`}
+              />
+            ),
+          )
+        }
+        <rect class="hit" x={x(at) - 20} y={top} width="40" height={bottom - top} />
+        <text class="tick" x={x(at)} y={bottom + 20} text-anchor="middle">{column.label}</text>
+      </g>
+    ))
+  }
+  {
+    final.map((part) => (
+      <text x={x(columns.length - 1) + bar / 2 + 10} y={part.y + part.height / 2 + 4}>
+        <tspan class="strong">{percent(part.share)}</tspan> {names[part.at].toLowerCase()}
+      </text>
+    ))
+  }
+</svg>

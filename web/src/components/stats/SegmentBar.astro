@@ -1,0 +1,42 @@
+---
+import { tipData } from '../../lib/charts';
+import { percent } from '../../lib/stats-text';
+
+export interface Part {
+  name: string;
+  count: number;
+  /** Series class: s1, s3 or rest. */
+  series: string;
+}
+
+interface Props {
+  title: string;
+  parts: Part[];
+}
+
+// Sized in percent without a viewBox, so labels keep their size; a 2px stroke in the card colour
+// is the gap between parts. Parts narrower than LABEL_MIN percent print no share.
+const { title, parts } = Astro.props;
+const LABEL_MIN = 9;
+const total = parts.reduce((sum, part) => sum + part.count, 0);
+let left = 0;
+const blocks = parts
+  .filter((part) => part.count > 0)
+  .map((part) => {
+    const share = total ? (100 * part.count) / total : 0;
+    const block = { ...part, x: left, share };
+    left += share;
+    return block;
+  });
+---
+
+<svg class="chart segments" role="img" aria-label={`${title}: ${blocks.map((block) => `${block.name} ${percent(block.share)}`).join(', ')}`}>
+  {
+    blocks.map((block) => (
+      <g class="tip-target" tabindex="0" data-tip-head={title} data-tip={tipData([[percent(block.share), block.name.toLowerCase()], [String(block.count), 'job posts']])}>
+        <rect class={`mark gap ${block.series}`} x={`${block.x}%`} y="0" width={`${block.share}%`} height="28" rx="5" />
+        {block.share >= LABEL_MIN && <text class={`inside ${block.series}`} x={`${block.x}%`} dx="9" y="19">{percent(block.share)}</text>}
+      </g>
+    ))
+  }
+</svg>
