@@ -5,11 +5,11 @@
 # 2nd-4th and at 9:00 on the 5th-10th.
 # Threads close to new comments after about 14 days; a run on the 16th picks up the stragglers.
 # If the Mac is asleep at a run time, launchd runs it on wake. Remove with:
-#   launchctl bootout "gui/$(id -u)/com.hackerjobs.daily" && rm ~/Library/LaunchAgents/com.hackerjobs.daily.plist
+#   launchctl bootout "gui/$(id -u)/com.flavia.hackerjobs-update" && rm ~/Library/LaunchAgents/com.flavia.hackerjobs-update.plist
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-label="com.hackerjobs.daily"
+label="com.flavia.hackerjobs-update"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 log="$HOME/Library/Logs/hackerjobs.log"
 
