@@ -112,8 +112,16 @@ export function Board({ kind, preview }: { kind: Kind; preview?: Preview }) {
 
   useEffect(() => {
     if (!month) return;
+    // A month that arrives after another was picked must not replace it.
+    let current = true;
     setPosts(null);
-    loadMonth(kind, month).then(setPosts, (failure: Error) => setError(failure.message));
+    loadMonth(kind, month).then(
+      (loaded) => current && setPosts(loaded),
+      (failure: Error) => current && setError(failure.message),
+    );
+    return () => {
+      current = false;
+    };
   }, [kind, month]);
 
   useEffect(() => {
