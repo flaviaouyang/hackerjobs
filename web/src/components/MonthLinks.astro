@@ -1,0 +1,29 @@
+---
+import { loadIndex, monthsOf } from '../lib/data';
+import { monthLabel } from '../lib/format';
+import { BASE } from '../lib/site';
+
+interface Props {
+  /** The month to mark as the current page, if any. */
+  current?: string;
+}
+
+const { current } = Astro.props;
+const months = monthsOf(await loadIndex());
+---
+
+{/* Plain links, because crawlers can't use the board's month picker. */}
+{
+  months.length > 0 && (
+    <nav class="wrap month-links" aria-labelledby="month-links-title">
+      <h2 id="month-links-title">All jobs by month</h2>
+      <ul>
+        {months.map((month) => (
+          <li>
+            <a href={`${BASE}hiring/${month}/`} aria-current={month === current ? 'page' : undefined}>{monthLabel(month)}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

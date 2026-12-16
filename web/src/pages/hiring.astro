@@ -1,5 +1,6 @@
 ---
 import { Board } from '../components/Board';
+import MonthLinks from '../components/MonthLinks.astro';
 import Base from '../layouts/Base.astro';
 import { datasetLd } from '../lib/dataset';
 import { loadPreview } from '../lib/preview';
@@ -14,4 +15,5 @@ const preview = await loadPreview('hiring');
   description="Jobs from Hacker News' monthly Who is hiring threads, searchable by role, pay, location and technology."
 >
   <Board client:load kind="hiring" preview={preview} />
+  <MonthLinks />
 </Base>
