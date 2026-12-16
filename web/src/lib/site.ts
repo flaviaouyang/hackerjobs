@@ -1,7 +1,7 @@
 /** The site's base path, always ending in a slash. */
 export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 
-/** Absolute URL of the site's home, such as https://flaviaouyang.github.io/hackerjobs/. */
+/** Absolute URL of the site's home, such as https://hackerjobs.flaviaouyang.com/. */
 export const HOME = new URL(BASE, import.meta.env.SITE).href;
 
 /** What the site is, for search results and structured data. */
