@@ -1,4 +1,5 @@
 ---
+import MonthLinks from '../../components/MonthLinks.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
 import Base from '../../layouts/Base.astro';
 import { loadHiringMonths, loadIndex } from '../../lib/data';
@@ -63,4 +64,5 @@ const itemList = {
       }
     </ul>
   </main>
+  <MonthLinks current={month} />
 </Base>
