@@ -12,7 +12,7 @@ industry, in one place, with a link back to each original post.
 [![License: MIT](https://img.shields.io/badge/license-MIT-1b4ef5.svg)](LICENSE)
 [![Deployment](https://github.com/flaviaouyang/hackerjobs/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/flaviaouyang/hackerjobs/actions/workflows/pages/pages-build-deployment)
 
-[**Open the board →**](https://flaviaouyang.github.io/hackerjobs/)
+[**Open the board →**](https://hackerjobs.flaviaouyang.com/)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
@@ -91,7 +91,7 @@ uv sync
 (cd web && bun install)
 
 uv run hackerjobs sync     # ingest, exchange rates, parse, export
-cd web && bun run dev      # http://localhost:4321/hackerjobs/
+cd web && bun run dev      # http://localhost:4321/
 ```
 
 `sync` only parses posts it hasn't parsed before, so running it again is cheap. The database
