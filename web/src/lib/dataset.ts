@@ -17,6 +17,8 @@ export function datasetLd(home: string, index?: Index): Record<string, unknown> 
       "Every top-level post in Hacker News' monthly Who is hiring? and Who wants to be hired? threads since January 2026, parsed by rules and AI into roles, pay, location, remote work, technologies, company stage and industry. Updated several times a day while a thread is new.",
     url: home,
     isAccessibleForFree: true,
+    // The README's terms: MIT for the parsing, while each post's text stays its author's.
+    license: `${REPO}#license`,
     creator: { '@type': 'Person', name: 'Flavia Ouyang', url: 'https://github.com/flaviaouyang' },
     isBasedOn: 'https://news.ycombinator.com/submitted?id=whoishiring',
     sameAs: REPO,
