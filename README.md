@@ -179,4 +179,5 @@ from the [Bank of Canada](https://www.bankofcanada.ca/rates/exchange/).
 
 ## License
 
-[MIT](LICENSE) © Flavia Ouyang. Posts belong to their authors on Hacker News.
+[MIT](LICENSE) © Flavia Ouyang, for the code and for the parsed data the site publishes. Posts belong to
+their authors on Hacker News.
